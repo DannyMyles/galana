@@ -23,6 +23,7 @@ export type PortalStatus =
   | "PENDING_RECONCILIATION"
   // Top-up / approval
   | "PENDING_APPROVAL"
+  | "ONBOARDING"
   | "APPROVED"
   | "PENDING"
   // Station / device / ticket
@@ -62,6 +63,7 @@ const STATUS_STYLES: Record<PortalStatus, string> = {
   PENDING_RECONCILIATION: "bg-[#F5C400]/20 text-[#8A6A00] border-transparent",
 
   PENDING_APPROVAL: "bg-[#F5C400]/20 text-[#8A6A00] border-transparent",
+  ONBOARDING: "bg-[#1226AA]/10 text-[#1226AA] border-transparent",
   APPROVED: "bg-[#0AC6A2]/15 text-[#068A70] border-transparent",
   PENDING: "bg-[#F5C400]/20 text-[#8A6A00] border-transparent",
 

@@ -8,7 +8,7 @@ export default async function NewTopUpPage() {
   const customers = await listGalanaCustomerNames()
   return (
     <div>
-      <PageHeader title="New top-up request" description="A Finance Maker requests the top-up. A Finance Checker, other than you, approves it, and the approval credits the customer's fuel wallet." />
+      <PageHeader title="New top-up request" description="A Finance Maker requests the top-up. A Finance Checker other than you approves it and the SOA goes to JPL Finance (AP). The wallet is credited when JPL confirms it matches their payment." />
       <TopUpRequestForm customers={customers} />
     </div>
   )

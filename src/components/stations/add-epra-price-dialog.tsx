@@ -51,7 +51,7 @@ export function AddEpraPriceDialog({ products }: { products: ProductOption[] }) 
   async function onSubmit(values: CreateEpraPriceInput) {
     try {
       await createEpraPrice(values)
-      toast.success("EPRA price updated.")
+      toast.success("Price submitted to the OMC Approver. It applies once approved (or automatically after 24 hours).")
       form.reset()
       setOpen(false)
       router.refresh()

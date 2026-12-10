@@ -10,6 +10,8 @@ export const ROLES = [
   "STATION_DEALER_MANAGER",
   "JAGUAR_CUSTOMER",
   "INTERNAL_AUDITOR",
+  "OMC_APPROVER",
+  "DEALER_DIRECTOR",
 ] as const
 
 export type Role = (typeof ROLES)[number]
@@ -22,6 +24,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   STATION_DEALER_MANAGER: "Station Dealer – Manager",
   JAGUAR_CUSTOMER: "Jaguar Customer",
   INTERNAL_AUDITOR: "Internal Auditor",
+  OMC_APPROVER: "Galana OMC Approver",
+  DEALER_DIRECTOR: "Dealer Director",
 }
 
 /**
@@ -75,12 +79,17 @@ export const PERMISSIONS = [
   "settings:manage",
   "discounts:manage",
   "integrations:view",
+
+  // OMC Portal Workflows (Frappe jpl_fuel_card: omc_workflows/spec.py). Frappe enforces each step;
+  // these only gate pages and menus.
+  "workflows:view",
+  "workflows:start",
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
-  SYSTEM_ADMIN: [
+  SYSTEM_ADMIN: ["workflows:view", "workflows:start", 
     "users:manage",
     "stations:manage",
     "stations:monitor",
@@ -106,7 +115,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "reconciliation:view",
     "exceptions:view",
   ],
-  FINANCE_MAKER: [
+  FINANCE_MAKER: ["workflows:view", 
     "wallet:topup:create",
     "wallet:view",
     "credit-notes:manage",
@@ -123,7 +132,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "exceptions:view",
     "discounts:manage",
   ],
-  FINANCE_CHECKER: [
+  FINANCE_CHECKER: ["workflows:view", 
     "wallet:topup:approve",
     "wallet:view",
     "credit-notes:manage",
@@ -141,7 +150,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "exceptions:view",
     "discounts:manage",
   ],
-  OPS_FUEL_CARD: [
+  OPS_FUEL_CARD: ["workflows:view", "workflows:start", 
     "stations:manage",
     "stations:monitor",
     "epra-prices:manage",
@@ -156,14 +165,14 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "reconciliation:view",
     "exceptions:view",
   ],
-  STATION_DEALER_MANAGER: [
+  STATION_DEALER_MANAGER: ["workflows:view", 
     "pos:validate-ticket",
     "pos:dispense",
     "transactions:view-station",
     "reports:dealer",
   ],
   JAGUAR_CUSTOMER: ["reports:jaguar"],
-  INTERNAL_AUDITOR: ["audit:read-only", "audit-log:view", "transactions:view-all",
+  INTERNAL_AUDITOR: ["workflows:view", "audit:read-only", "audit-log:view", "transactions:view-all",
     "credit-notes:view",
     "adjustments:view",
     "reversals:view",
@@ -172,6 +181,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "exceptions:view",
     "integrations:view",
   ],
+  OMC_APPROVER: ["workflows:view", "stations:monitor", "tickets:monitor", "reports:ops"],
+  DEALER_DIRECTOR: ["workflows:view"],
 }
 
 export function roleHasPermission(role: Role, permission: Permission): boolean {

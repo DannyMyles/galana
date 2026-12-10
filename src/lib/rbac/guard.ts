@@ -14,7 +14,10 @@ export async function requirePermission(permission: Permission | Permission[]) {
 export function landingPath(roles: Role[]): string {
   if (hasPermission(roles, "wallet:view")) return "/dashboard"
   if (hasPermission(roles, "pos:validate-ticket")) return "/validate-ticket"
+  // OMC Approver and Dealer Director work from their workflow tasks.
+  if (roles.includes("OMC_APPROVER") || roles.includes("DEALER_DIRECTOR")) return "/workflows"
   if (hasPermission(roles, ["reports:ops", "reports:jaguar", "reports:dealer", "reports:finance"])) return "/reports"
   if (hasPermission(roles, ["transactions:view-all", "transactions:view-station"])) return "/transactions"
+  if (hasPermission(roles, "workflows:view")) return "/workflows"
   return "/login"
 }

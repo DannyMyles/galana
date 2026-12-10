@@ -12,11 +12,15 @@ import { StatusBadge } from "@/components/shared/status-badge"
 import { StationFormDialog } from "@/components/stations/station-form-dialog"
 import type { StationListRow } from "@/lib/data/stations"
 
-const STATUS_TRANSITIONS: Record<StationStatus, { label: string; next: StationStatus }[]> = {
-  ACTIVE: [{ label: "Suspend", next: "SUSPENDED" }, { label: "Deactivate", next: "DEACTIVATED" }],
-  SUSPENDED: [{ label: "Reactivate", next: "ACTIVE" }, { label: "Deactivate", next: "DEACTIVATED" }],
-  DEACTIVATED: [{ label: "Reactivate", next: "ACTIVE" }],
+// Direct status changes are limited to suspend/reactivate. Deactivation needs 45 days' notice and JPL
+// approval (Station Deactivation workflow); an onboarding station goes live when its POS is handed over.
+const STATUS_TRANSITIONS: Record<StationStatus, { label: string; next: "ACTIVE" | "SUSPENDED" }[]> = {
+  ONBOARDING: [],
+  ACTIVE: [{ label: "Suspend", next: "SUSPENDED" }],
+  SUSPENDED: [{ label: "Reactivate", next: "ACTIVE" }],
+  DEACTIVATED: [],
 }
+const CAN_REQUEST_DEACTIVATION: StationStatus[] = ["ACTIVE", "SUSPENDED"]
 
 export function StationsTable({
   rows,
@@ -25,6 +29,7 @@ export function StationsTable({
   dealers,
   products,
   canManage = true,
+  deactivateHref = null,
 }: {
   rows: StationListRow[]
   totalRows: number
@@ -32,6 +37,8 @@ export function StationsTable({
   dealers: { id: string; name: string }[]
   products: { id: string; name: string }[]
   canManage?: boolean
+  /** Start link of the Station Deactivation workflow (null if the user cannot start it). */
+  deactivateHref?: string | null
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -65,13 +72,15 @@ export function StationsTable({
           ...(canManage ? STATUS_TRANSITIONS[r.status as StationStatus] : []).map((t) => ({
             label: t.label,
             icon: t.next === "ACTIVE" ? CheckCircle2 : Ban,
-            destructive: t.next === "DEACTIVATED",
             menuOnly: true,
             onSelect: async () => {
               await setStationStatus(r.id, t.next)
               router.refresh()
             },
           })),
+          ...(canManage && deactivateHref && CAN_REQUEST_DEACTIVATION.includes(r.status as StationStatus)
+            ? [{ label: "Request deactivation", icon: Ban, destructive: true, menuOnly: true, href: `${deactivateHref}?station=${encodeURIComponent(r.id)}` }]
+            : []),
         ]}
       >
         {canManage && (

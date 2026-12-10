@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Undo2,
   Plug,
+  Route,
 } from "@/components/icons"
 import type { Permission } from "@/lib/rbac/roles"
 
@@ -52,6 +53,7 @@ export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
     label: "Operations",
     items: [
       { label: "Validate Ticket", href: "/validate-ticket", icon: ShieldCheck, permission: "pos:validate-ticket" },
+      { label: "Workflows", href: "/workflows", icon: Route, permission: "workflows:view" },
       { label: "Fuel Tickets", href: "/fuel-tickets", icon: Ticket, permission: "tickets:monitor" },
       {
         label: "Transactions",
