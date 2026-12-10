@@ -956,6 +956,12 @@ export type WorkflowField = {
   /** Frappe depends_on / mandatory_depends_on, e.g. "eval:doc.ownership_type!='COCO'". */
   dependsOn: string | null
   mandatoryDependsOn: string | null
+  /** Form section the field sits in on the doctype. */
+  section?: string | null
+  /** Existing values to suggest (categorical fields such as region). */
+  suggestions?: string[] | null
+  /** Readable labels for Select codes. */
+  optionLabels?: Record<string, string> | null
   fields?: WorkflowField[]
 }
 
@@ -965,9 +971,14 @@ export type WorkflowStateInfo = {
   terminal: boolean
   style: string
   note: string | null
-  /** Whose move it is: the OMC (in this portal) or JPL (in the JPL ERP). null when finished. */
-  waitingOn: "OMC" | "JPL" | null
+  /** Whose move it is: the OMC (in this portal), JPL (in the JPL ERP), or either. null when finished. */
+  waitingOn: "OMC" | "JPL" | "OMC or JPL" | null
+  /** A side path such as Returned or Escalated (reached only by a send-back). */
+  branch: boolean
 }
+
+/** When the current state's automatic action is due, if it has one. */
+export type WorkflowDue = { dueAt: string | null; dueAction: string | null }
 
 export type WorkflowDefinition = {
   code: WorkflowCode
@@ -976,12 +987,12 @@ export type WorkflowDefinition = {
   doctype: string
   lanes: string[]
   states: WorkflowStateInfo[]
-  transitions: { state: string; action: string; nextState: string; byOMC: boolean; system: boolean }[]
+  transitions: { state: string; action: string; nextState: string; byOMC: boolean; system: boolean; commentRequired: boolean }[]
   canCreate: boolean
   createFields: WorkflowField[]
 }
 
-export type WorkflowRequestRow = WorkflowStateInfo & {
+export type WorkflowRequestRow = WorkflowStateInfo & WorkflowDue & {
   id: string
   code: WorkflowCode
   workflow: string
@@ -1000,11 +1011,13 @@ export type WorkflowAction = {
   commentRequired: boolean
   otp: boolean
   blockedReason: string | null
+  /** "back": sends the request back or stops it; "forward": moves it on. */
+  direction: "forward" | "back"
 }
 
 export type WorkflowTimelineEntry = { type: string; text: string; by: string; byName: string; at: string }
 
-export type WorkflowRequestDetail = WorkflowStateInfo & {
+export type WorkflowRequestDetail = WorkflowStateInfo & WorkflowDue & {
   id: string
   code: WorkflowCode
   workflow: string
@@ -1015,6 +1028,8 @@ export type WorkflowRequestDetail = WorkflowStateInfo & {
   updatedAt: string
   data: Record<string, unknown>
   fields: Record<string, { label: string; fieldtype: string; options: string | null }>
+  /** Column labels and types of the request's child tables. */
+  tables: Record<string, { fieldname: string; label: string; fieldtype: string }[]>
   actions: WorkflowAction[]
   timeline: WorkflowTimelineEntry[]
 }

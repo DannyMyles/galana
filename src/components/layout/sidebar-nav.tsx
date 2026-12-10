@@ -13,10 +13,13 @@ export function SidebarNav({
   roles,
   collapsed,
   onToggle,
+  badges = {},
 }: {
   roles: Role[]
   collapsed: boolean
   onToggle: () => void
+  /** Counts shown beside menu items, keyed by href (e.g. workflow tasks waiting for this user). */
+  badges?: Record<string, number>
 }) {
   const pathname = usePathname()
   const items = PORTAL_NAV.filter((item) => hasPermission(roles, item.permission))
@@ -68,6 +71,15 @@ export function SidebarNav({
                 )}
                 <Icon className={cn("size-[22px] shrink-0 transition-transform", !isActive && "group-hover:scale-105")} />
                 {!collapsed && <span className="truncate">{item.label}</span>}
+                {badges[item.href] ? (
+                  collapsed ? (
+                    <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-[#EB2239] ring-2 ring-white" aria-label={`${badges[item.href]} waiting`} />
+                  ) : (
+                    <span className="ml-auto rounded-full bg-[#EB2239] px-2 py-0.5 text-[11px] font-semibold text-white" aria-label={`${badges[item.href]} waiting`}>
+                      {badges[item.href]}
+                    </span>
+                  )
+                ) : null}
               </Link>
             )
           })}

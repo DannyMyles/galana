@@ -1,6 +1,6 @@
 "use client"
 
-import { Plus, Trash } from "@/components/icons"
+import { Plus, Route, Trash } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -22,6 +22,8 @@ const WIDE = new Set(["Small Text", "Text", "Table", "Long Text"])
  * Evaluates a Frappe depends_on expression against the form values. Handles what doctypes use:
  * a bare fieldname, or "eval:" with doc.field compared (== / != / ===  / !==) to a quoted value,
  * joined by && / ||. Anything else counts as true; Frappe validates again on submit.
+ * A "!=" test on a field that is still blank counts as false, so a dependent field waits until
+ * the user has actually chosen (e.g. Dealer appears once ownership is CODO or DODO).
  */
 export function evalDependsOn(expression: string | null | undefined, values: FieldValues): boolean {
   if (!expression) return true
@@ -31,8 +33,10 @@ export function evalDependsOn(expression: string | null | undefined, values: Fie
   const term = (t: string): boolean | null => {
     const m = t.trim().match(/^doc\.(\w+)\s*(===|!==|==|!=)\s*(['"])(.*)\3$/)
     if (m) {
-      const equal = String(values[m[1]] ?? "") === m[4]
-      return m[2].startsWith("!") ? !equal : equal
+      const current = String(values[m[1]] ?? "")
+      const equal = current === m[4]
+      if (m[2].startsWith("!")) return current !== "" && !equal
+      return equal
     }
     const bare = t.trim().match(/^(!)?doc\.(\w+)$/)
     if (bare) return bare[1] ? !values[bare[2]] : Boolean(values[bare[2]])
@@ -115,12 +119,15 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
       )
     case "Select": {
       const options = (field.options ?? "").split("\n").filter(Boolean)
+      const label = (o: string) => (field.optionLabels?.[o] ? `${o}: ${field.optionLabels[o]}` : o)
       return (
         <Select value={str || NONE} onValueChange={(v) => onChange(!v || v === NONE ? "" : v)}>
-          <SelectTrigger id={id} className="w-full"><SelectValue>{(v: string) => (v === NONE ? "Select…" : v)}</SelectValue></SelectTrigger>
+          <SelectTrigger id={id} className="w-full min-w-0" title={str ? label(str) : undefined}>
+            <span className="min-w-0 truncate text-left"><SelectValue>{(v: string) => (v === NONE ? "Select…" : label(v))}</SelectValue></span>
+          </SelectTrigger>
           <SelectContent>
             {!field.required && <SelectItem value={NONE}>—</SelectItem>}
-            {options.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+            {options.map((o) => <SelectItem key={o} value={o}>{label(o)}</SelectItem>)}
           </SelectContent>
         </Select>
       )
@@ -143,7 +150,23 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
     case "Attach":
       return <FileInput id={id} value={str} onChange={onChange} />
     default:
-      return <Input id={id} type={field.options === "Email" ? "email" : "text"} value={str} onChange={(e) => onChange(e.target.value)} />
+      return (
+        <>
+          <Input
+            id={id}
+            type={field.options === "Email" ? "email" : "text"}
+            value={str}
+            onChange={(e) => onChange(e.target.value)}
+            list={field.suggestions?.length ? `${id}-suggestions` : undefined}
+            autoComplete={field.suggestions?.length ? "off" : undefined}
+          />
+          {field.suggestions?.length ? (
+            <datalist id={`${id}-suggestions`}>
+              {field.suggestions.map((s) => <option key={s} value={s} />)}
+            </datalist>
+          ) : null}
+        </>
+      )
   }
 }
 
@@ -181,9 +204,22 @@ function FileInput({ id, value, onChange }: { id: string; value: string; onChang
   )
 }
 
-function TableInput({ field, value, onChange, links }: { field: WorkflowField; value: Row[]; onChange: (v: Row[]) => void; links: LinkOptions }) {
+function TableInput({ field, value, onChange, links, count }: { field: WorkflowField; value: Row[]; onChange: (v: Row[]) => void; links: LinkOptions; count?: number }) {
   const cols = field.fields ?? []
   const rows = value ?? []
+  const intCols = cols.filter((c) => c.fieldtype === "Int")
+  /** One row per unit of the related count (e.g. Number of Pumps): the first number column counts up, other numbers start at 1. */
+  const fillFromCount = () => {
+    const n = count ?? 0
+    onChange(
+      Array.from({ length: n }, (_, i) => ({
+        ...blank(),
+        ...(rows[i] ?? {}),
+        ...(intCols[0] ? { [intCols[0].fieldname]: i + 1 } : {}),
+        ...Object.fromEntries(intCols.slice(1).map((c) => [c.fieldname, rows[i]?.[c.fieldname] || 1])),
+      })),
+    )
+  }
   const setCell = (i: number, key: string, v: unknown) => onChange(rows.map((r, idx) => (idx === i ? { ...r, [key]: v } : r)))
   const blank = () => Object.fromEntries(cols.map((c) => [c.fieldname, c.fieldtype === "Select" ? (c.options ?? "").split("\n").filter(Boolean)[0] ?? "" : ""]))
   return (
@@ -202,15 +238,73 @@ function TableInput({ field, value, onChange, links }: { field: WorkflowField; v
           </Button>
         </div>
       ))}
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, blank()])}>
           <Plus className="size-4" /> Add row
         </Button>
+        {count && count > 0 && count !== rows.length ? (
+          <Button type="button" variant="outline" size="sm" onClick={fillFromCount}>
+            Set up {count} row{count === 1 ? "" : "s"}
+          </Button>
+        ) : null}
       </div>
     </div>
   )
 }
 
+/** "Use my current location" for forms with latitude and longitude fields. */
+function LocationButton({ values, onChange }: { values: FieldValues; onChange: (values: FieldValues) => void }) {
+  const [state, setState] = useState<"idle" | "busy" | "error">("idle")
+  // Rendered the same on server and browser; location support is checked when clicked (avoids a hydration mismatch).
+  return (
+    <div className="sm:col-span-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={state === "busy"}
+        onClick={() => {
+          if (!navigator.geolocation) return setState("error")
+          setState("busy")
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              onChange({ ...values, latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) })
+              setState("idle")
+            },
+            () => setState("error"),
+            { enableHighAccuracy: true, timeout: 15000 },
+          )
+        }}
+      >
+        <Route className="size-4" /> {state === "busy" ? "Locating…" : "Use my current location"}
+      </Button>
+      {state === "error" && <span className="ml-2 text-xs text-[#D01A2F]">Location not available. Enter the coordinates.</span>}
+    </div>
+  )
+}
+
+function FieldBlock({ f, values, onChange, links }: { f: WorkflowField; values: FieldValues; onChange: (values: FieldValues) => void; links: LinkOptions }) {
+  const id = `wf-${f.fieldname}`
+  const set = (v: unknown) => onChange({ ...values, [f.fieldname]: v })
+  return (
+    <div className={`grid content-start gap-1.5 ${WIDE.has(f.fieldtype) ? "sm:col-span-2" : ""}`}>
+      {f.fieldtype !== "Check" && (
+        <Label htmlFor={id}>
+          {f.label}
+          {f.required && <span className="text-[#D01A2F]"> *</span>}
+        </Label>
+      )}
+      {f.fieldtype === "Table" ? (
+        <TableInput field={f} value={values[f.fieldname] as Row[]} onChange={set} links={links} count={Number(values[`number_of_${f.fieldname}`]) || undefined} />
+      ) : (
+        <SingleInput field={f} value={values[f.fieldname]} onChange={set} links={links} id={id} />
+      )}
+      {f.description && <p className="text-xs text-[#6A6C8C]">{f.description}</p>}
+    </div>
+  )
+}
+
+/** Fields grouped under the sections they have on the ERP form. */
 export function WorkflowFields({
   fields,
   values,
@@ -222,28 +316,28 @@ export function WorkflowFields({
   onChange: (values: FieldValues) => void
   links: LinkOptions
 }) {
+  const visible = visibleFields(fields, values)
+  const sections: { title: string | null; fields: WorkflowField[] }[] = []
+  for (const f of visible) {
+    const title = f.section ?? null
+    const last = sections[sections.length - 1]
+    if (last && last.title === title) last.fields.push(f)
+    else sections.push({ title, fields: [f] })
+  }
+  const hasLocation = visible.some((f) => f.fieldname === "latitude") && visible.some((f) => f.fieldname === "longitude")
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {visibleFields(fields, values).map((f) => {
-        const id = `wf-${f.fieldname}`
-        const set = (v: unknown) => onChange({ ...values, [f.fieldname]: v })
-        return (
-          <div key={f.fieldname} className={`grid content-start gap-1.5 ${WIDE.has(f.fieldtype) ? "sm:col-span-2" : ""}`}>
-            {f.fieldtype !== "Check" && (
-              <Label htmlFor={id}>
-                {f.label}
-                {f.required && <span className="text-[#D01A2F]"> *</span>}
-              </Label>
-            )}
-            {f.fieldtype === "Table" ? (
-              <TableInput field={f} value={values[f.fieldname] as Row[]} onChange={set} links={links} />
-            ) : (
-              <SingleInput field={f} value={values[f.fieldname]} onChange={set} links={links} id={id} />
-            )}
-            {f.description && <p className="text-xs text-[#6A6C8C]">{f.description}</p>}
+    <div className="grid gap-6">
+      {sections.map((section, i) => (
+        <section key={`${section.title}-${i}`} className="grid gap-3">
+          {section.title && sections.length > 1 && (
+            <h3 className="border-b border-[#EEF0F8] pb-1.5 text-sm font-semibold text-[#0B0B33]">{section.title}</h3>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {section.fields.map((f) => <FieldBlock key={f.fieldname} f={f} values={values} onChange={onChange} links={links} />)}
+            {hasLocation && section.fields.some((f) => f.fieldname === "latitude") && <LocationButton values={values} onChange={onChange} />}
           </div>
-        )
-      })}
+        </section>
+      ))}
     </div>
   )
 }

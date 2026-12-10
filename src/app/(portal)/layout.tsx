@@ -14,6 +14,7 @@ export default async function PortalLayout({ children }: { children: React.React
 
   const roles = session.user.roles
   const notifications: TopbarNotification[] = []
+  const navBadges: Record<string, number> = {}
 
   // OMC Portal Workflows: tasks waiting on this user, and unread workflow notifications from Frappe.
   // A Frappe outage must not take the portal shell down, so failures leave the bell empty.
@@ -24,6 +25,7 @@ export default async function PortalLayout({ children }: { children: React.React
       listWorkflowNotifications(actor).catch(() => null),
     ])
     if (counts?.total) {
+      navBadges["/workflows"] = counts.total
       notifications.push({
         id: "workflow-tasks",
         title: `${counts.total} workflow task${counts.total > 1 ? "s" : ""} waiting for you`,
@@ -48,6 +50,7 @@ export default async function PortalLayout({ children }: { children: React.React
       userName={session.user.name ?? session.user.email ?? "User"}
       primaryRole={roles[0]}
       notifications={notifications}
+      navBadges={navBadges}
     >
       {children}
     </PortalShell>

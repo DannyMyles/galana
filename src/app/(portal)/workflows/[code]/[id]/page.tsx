@@ -7,7 +7,7 @@ import { MoneyDisplay } from "@/components/shared/money-display"
 import { ProcessMap } from "@/components/workflows/process-map"
 import { WorkflowActions } from "@/components/workflows/workflow-actions"
 import { WorkflowTimeline } from "@/components/workflows/workflow-timeline"
-import { WaitingOnChip, WorkflowStateBadge } from "@/components/workflows/workflow-state-badge"
+import { DueChip, WaitingOnChip, WorkflowStateBadge } from "@/components/workflows/workflow-state-badge"
 import { requirePermission } from "@/lib/rbac/guard"
 import { getWorkflowLinkOptions } from "@/lib/data/workflows"
 import {
@@ -72,15 +72,27 @@ function Details({ request, catalog }: { request: WorkflowRequestDetail; catalog
       </dl>
       {tables.map(([name, meta]) => {
         const rows = request.data[name] as Record<string, unknown>[]
-        const cols = Object.keys(rows[0]).filter((k) => k !== "user" || rows.some((r) => r.user))
+        const columns = (request.tables?.[name] ?? []).filter((c) => rows.some((r) => r[c.fieldname] !== null && r[c.fieldname] !== undefined && r[c.fieldname] !== ""))
+        // A link column with a "<field>_name" companion (e.g. product + product_name) shows the name, code underneath.
+        const named = new Set(columns.filter((c) => columns.some((x) => x.fieldname === `${c.fieldname}_name`)).map((c) => c.fieldname))
+        const shown = columns.filter((c) => !named.has(c.fieldname.replace(/_name$/, "")) || !c.fieldname.endsWith("_name"))
+        const cell = (c: { fieldname: string; fieldtype: string }, r: Record<string, unknown>) => {
+          const v = r[c.fieldname]
+          if (v === null || v === undefined || v === "") return "—"
+          if (named.has(c.fieldname)) return (<><span>{String(r[`${c.fieldname}_name`] ?? v)}</span><span className="block text-xs text-[#6A6C8C]">{String(v)}</span></>)
+          if (c.fieldtype === "Currency") return <MoneyDisplay amount={Number(v)} />
+          if (c.fieldtype === "Check") return v ? "Yes" : "No"
+          if (c.fieldtype === "Date") return <DateDisplay value={String(v)} />
+          return String(v)
+        }
         return (
           <div key={name} className="mt-6">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#6A6C8C]">{meta.label}</p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-[#6A6C8C]">{cols.map((c) => <th key={c} className="pr-4 pb-2 font-medium">{c.replace(/_/g, " ")}</th>)}</tr></thead>
+                <thead><tr className="text-left text-xs text-[#6A6C8C]">{shown.map((c) => <th key={c.fieldname} className={`pr-4 pb-2 font-medium ${c.fieldtype === "Currency" ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
                 <tbody className="divide-y divide-[#EEF0F8]">
-                  {rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c} className="py-2 pr-4">{String(r[c] ?? "—")}</td>)}</tr>)}
+                  {rows.map((r, i) => <tr key={i}>{shown.map((c) => <td key={c.fieldname} className={`py-2 pr-4 align-top ${c.fieldtype === "Currency" ? "text-right" : ""}`}>{cell(c, r)}</td>)}</tr>)}
                 </tbody>
               </table>
             </div>
@@ -88,6 +100,30 @@ function Details({ request, catalog }: { request: WorkflowRequestDetail; catalog
         )
       })}
     </>
+  )
+}
+
+/**
+ * When a request has just been sent back (the move into its current state came with a reason),
+ * show who did it and why at the top, so people don't have to read the timeline.
+ */
+function SentBackBanner({ request }: { request: WorkflowRequestDetail }) {
+  const entries = request.timeline
+  const moves = entries.map((e, i) => (e.type === "Workflow" || e.type === "Created" ? i : -1)).filter((i) => i >= 0)
+  const last = moves[moves.length - 1]
+  if (last === undefined || entries[last].type !== "Workflow" || entries[last].text !== request.state) return null
+  // The ERP records the reason just before the state change, so look between the previous move and now.
+  const previous = moves[moves.length - 2] ?? -1
+  const reason = entries.slice(previous + 1).reverse().find((e) => e.type === "Comment")
+  if (!reason) return null
+  const [action, ...rest] = reason.text.split(": ")
+  return (
+    <div className="rounded-2xl border border-[#F75B8C]/30 bg-[#F75B8C]/[0.07] px-5 py-4">
+      <p className="text-sm font-semibold text-[#C4275F]">
+        {action} by {reason.byName} · <DateTimeDisplay value={reason.at} />
+      </p>
+      <p className="mt-1 text-sm text-[#3B3E63]">{rest.join(": ") || reason.text}</p>
+    </div>
   )
 }
 
@@ -120,13 +156,19 @@ export default async function WorkflowRequestPage({ params, searchParams }: { pa
       icon={Route}
       title={request.title}
       subtitle={<>{request.workflow} · {request.id} · started by {request.startedByName} on <DateDisplay value={request.createdAt} /></>}
-      badge={<WorkflowStateBadge state={request.state} style={request.style} />}
+      badge={<WorkflowStateBadge state={request.state} style={request.style} waitingOn={request.waitingOn} terminal={request.terminal} yourTurn={request.actions.length > 0} />}
       main={
         <>
+          <SentBackBanner request={request} />
           <DetailSection
             title={request.terminal ? "Finished" : request.actions.length ? "Your action" : "Waiting"}
             description={request.terminal ? undefined : request.note ?? undefined}
-            actions={<WaitingOnChip waitingOn={request.waitingOn} lane={request.lane} />}
+            actions={
+              <div className="flex flex-col items-end gap-1">
+                <WaitingOnChip waitingOn={request.waitingOn} lane={request.lane} />
+                <DueChip dueAt={request.dueAt} dueAction={request.dueAction} />
+              </div>
+            }
           >
             {request.actions.length ? (
               <WorkflowActions code={c} id={request.id} actions={request.actions} data={request.data} links={links} />
@@ -134,7 +176,7 @@ export default async function WorkflowRequestPage({ params, searchParams }: { pa
               <p className="text-sm text-[#3B3E63]">
                 {request.terminal
                   ? `This request is ${request.state.toLowerCase()}.`
-                  : request.waitingOn === "JPL"
+                  : request.waitingOn !== "OMC"
                     ? `With JPL (${request.lane}). They act in the JPL ERP; this page updates as soon as they do.`
                     : `With ${request.lane}. Nothing for you to do at this step.`}
               </p>

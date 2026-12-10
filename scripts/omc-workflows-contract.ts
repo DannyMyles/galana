@@ -123,6 +123,15 @@ async function main() {
   check("EPRA approved", done.terminal, done.state)
   check("price applied, linked to its request", (await fc.listEpraPriceHistory()).some((h) => h.priceUpdate === price.id))
 
+  const csv = new Blob([`region,product,price\n,${PRODUCT},199\n`], { type: "text/csv" })
+  const uploaded = await fc.uploadPrivateFile(csv, `epra-${code}.csv`)
+  check("portal uploads files to the ERP as private", uploaded.fileUrl.startsWith("/private/files/"), uploaded.fileUrl)
+  const withFile = await fc.createWorkflowRequest(OPS, epra.code, {
+    cycle: `Upload ${code}`, effective_from: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10),
+    epra_document: uploaded.fileUrl, prices: [{ region: "", product: PRODUCT, price_per_litre: 199 }],
+  })
+  check("request saves with the uploaded file", withFile.data.epra_document === uploaded.fileUrl)
+
   await refused("direct station create is refused", () =>
     fc.saveStation(OPS, null, { code: `X-${code}`, name: "x", region: "x", county: "x", productIds: [PRODUCT], dealer: "x" } as never))
   check("notifications reach the approver", (await fc.listWorkflowNotifications(APPROVER)).rows.length > 0)

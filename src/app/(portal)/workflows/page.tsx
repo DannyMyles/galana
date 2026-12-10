@@ -4,6 +4,7 @@ import { QueryTabs } from "@/components/shared/sub-nav"
 import { FilterBar, SearchFilter, SelectFilter } from "@/components/shared/filters"
 import { ErrorState } from "@/components/shared/error-state"
 import { WorkflowList } from "@/components/workflows/workflow-list"
+import { StartRequestMenu } from "@/components/workflows/start-request-menu"
 import { requirePermission } from "@/lib/rbac/guard"
 import { getWorkflowCatalog, listWorkflowRequests } from "@/lib/integrations/fuel-card-partner"
 
@@ -14,6 +15,7 @@ const SCOPES = [
   { label: "In progress", value: "open" },
   { label: "Completed", value: "closed" },
   { label: "Started by me", value: "mine" },
+  { label: "Processes", value: "processes" },
 ]
 
 const EMPTY: Record<string, [string, string]> = {
@@ -32,14 +34,15 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   try {
     catalog = await getWorkflowCatalog(actor)
     const code = catalog.some((w) => w.code === raw.code) ? raw.code : undefined
-    ;[rows] = await Promise.all([
-      listWorkflowRequests(actor, {
-        code,
-        search: raw.search || undefined,
-        scope: scope === "tasks" ? "tasks" : scope === "mine" ? "mine" : "all",
-        status: scope === "open" ? "open" : scope === "closed" ? "closed" : undefined,
-      }),
-    ])
+    rows =
+      scope === "processes"
+        ? []
+        : await listWorkflowRequests(actor, {
+            code,
+            search: raw.search || undefined,
+            scope: scope === "tasks" ? "tasks" : scope === "mine" ? "mine" : "all",
+            status: scope === "open" ? "open" : scope === "closed" ? "closed" : undefined,
+          })
   } catch (error) {
     return (
       <div>
@@ -55,21 +58,24 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Workflows"
         description="OMC Portal Workflows agreed with JPL: onboarding, stations, dealers, POS, deactivation, deposits and EPRA prices. OMC steps are done here; JPL steps happen in the JPL ERP and show up live."
+        actions={<StartRequestMenu workflows={startable.map((w) => ({ code: w.code, label: w.label, description: w.description }))} />}
       />
       <QueryTabs param="scope" tabs={SCOPES} />
-      <FilterBar>
-        <SearchFilter placeholder="Search by request or name…" />
-        <SelectFilter param="code" placeholder="All workflows" options={catalog.map((w) => ({ value: w.code, label: w.label }))} />
-      </FilterBar>
-      <WorkflowList rows={rows} emptyTitle={EMPTY[scope][0]} emptyDescription={EMPTY[scope][1]} />
-
-      <h2 className="mt-10 mb-3 text-base text-[#0B0B33]">Processes</h2>
+      {scope !== "processes" ? (
+        <>
+          <FilterBar>
+            <SearchFilter placeholder="Search by request or name…" />
+            <SelectFilter param="code" placeholder="All workflows" options={catalog.map((w) => ({ value: w.code, label: w.label }))} />
+          </FilterBar>
+          <WorkflowList rows={rows} emptyTitle={EMPTY[scope][0]} emptyDescription={EMPTY[scope][1]} />
+        </>
+      ) : (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {catalog.map((w) => (
           <div key={w.code} className="flex flex-col rounded-2xl border border-[#EEF0F8] bg-white p-5 shadow-[0_2px_12px_rgba(18,38,170,0.04)]">
             <p className="font-semibold text-[#0B0B33]">{w.label}</p>
             <p className="mt-1 flex-1 text-sm text-[#6A6C8C]">{w.description}</p>
-            <p className="mt-3 text-xs text-[#9A9DB8]">{w.states.filter((s) => !s.terminal).length} steps · {w.lanes.join(" → ")}</p>
+            <p className="mt-3 text-xs text-[#9A9DB8]">{w.states.filter((s) => !s.terminal && !s.branch).length} steps · {w.lanes.join(" → ")}</p>
             <div className="mt-3 flex gap-3 text-sm font-medium">
               <Link href={`/workflows?scope=open&code=${w.code}`} className="text-[#1226AA] hover:underline">View requests</Link>
               {startable.includes(w) && <Link href={`/workflows/new/${w.code}`} className="text-[#1226AA] hover:underline">Start a request</Link>}
@@ -77,6 +83,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
           </div>
         ))}
       </div>
+      )}
     </div>
   )
 }

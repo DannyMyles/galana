@@ -14,7 +14,10 @@ import { sendWorkflowOtp, takeWorkflowAction } from "@/app/(portal)/workflows/ac
 import type { WorkflowAction, WorkflowCode } from "@/lib/integrations/fuel-card-partner"
 import type { LinkOptions } from "@/lib/data/workflows"
 
-const NEGATIVE = /reject|return|cancel|withdraw|mismatch|query|revise/i
+// The ERP says which actions send a request back or stop it (red) and which move it forward (blue).
+const isNegative = (a: WorkflowAction) => a.direction === "back"
+const POSITIVE_CLASS = "bg-[#1226AA] text-white hover:bg-[#0E1F8C]"
+const NEGATIVE_CLASS = "border-[#EB2239]/40 text-[#D01A2F] hover:bg-[#EB2239]/[0.06] hover:text-[#D01A2F]"
 
 function ActionDialog({ code, id, action, data, links, onClose }: { code: WorkflowCode; id: string; action: WorkflowAction; data: Record<string, unknown>; links: LinkOptions; onClose: () => void }) {
   const router = useRouter()
@@ -88,7 +91,13 @@ function ActionDialog({ code, id, action, data, links, onClose }: { code: Workfl
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <LoadingButton variant={NEGATIVE.test(action.action) ? "destructive" : "default"} loading={busy} loadingText="Saving…" onClick={submit}>
+          <LoadingButton
+            variant={isNegative(action) ? "destructive" : "default"}
+            className={isNegative(action) ? undefined : POSITIVE_CLASS}
+            loading={busy}
+            loadingText="Saving…"
+            onClick={submit}
+          >
             {action.action}
           </LoadingButton>
         </DialogFooter>
@@ -104,7 +113,8 @@ export function WorkflowActions({ code, id, actions, data, links }: { code: Work
       {actions.map((a) => (
         <Button
           key={a.action}
-          variant={NEGATIVE.test(a.action) ? "outline" : "default"}
+          variant={isNegative(a) ? "outline" : "default"}
+          className={isNegative(a) ? NEGATIVE_CLASS : POSITIVE_CLASS}
           disabled={Boolean(a.blockedReason)}
           title={a.blockedReason ?? undefined}
           onClick={() => setOpen(a)}

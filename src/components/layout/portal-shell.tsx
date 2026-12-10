@@ -12,12 +12,14 @@ export function PortalShell({
   userName,
   primaryRole,
   notifications,
+  navBadges,
   children,
 }: {
   roles: Role[]
   userName: string
   primaryRole?: Role
   notifications: TopbarNotification[]
+  navBadges?: Record<string, number>
   children: ReactNode
 }) {
   const [collapsed, setCollapsed] = useState(false)
@@ -46,7 +48,7 @@ export function PortalShell({
 
   return (
     <div className="flex min-h-screen bg-[#F6F7FB]">
-      <SidebarNav roles={roles} collapsed={collapsed} onToggle={toggle} />
+      <SidebarNav roles={roles} collapsed={collapsed} onToggle={toggle} badges={navBadges} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar userName={userName} primaryRole={primaryRole} roles={roles} notifications={notifications} />
         <main className="min-w-0 flex-1 p-4 lg:px-5 lg:py-6">{children}</main>
