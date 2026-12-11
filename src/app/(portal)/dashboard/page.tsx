@@ -76,12 +76,10 @@ export default async function DashboardPage() {
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <DonutChart
               title="Fuelling outcomes"
-              description="Completed against failed, over the period"
               data={[{ name: "Completed", value: d.outcomes?.completed ?? 0 }, { name: "Failed", value: d.outcomes?.failed ?? 0 }]}
             />
             <DonutChart
               title="Tickets by status"
-              description="Tickets created in the period"
               data={Object.entries(d.ticketStatus ?? {}).map(([k, v]) => ({ name: TICKET_LABEL[k] ?? k, value: v }))}
             />
           </div>
@@ -132,7 +130,7 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <BarsChart title="Litres by vehicle" data={d.jaguar.byVehicle.map((v) => ({ label: v.vehicle, value: v.litres }))} />
-            <DonutChart title="Litres by station" description="Share of fuelling per station" data={d.jaguar.byStation.map((s) => ({ name: s.station, value: s.litres }))} />
+            <DonutChart title="Litres by station" data={d.jaguar.byStation.map((s) => ({ name: s.station, value: s.litres }))} />
           </div>
         </Section>
       )}

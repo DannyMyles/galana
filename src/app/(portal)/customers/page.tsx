@@ -15,7 +15,7 @@ export default async function CustomersPage() {
 
   return (
     <div>
-      <PageHeader title="Customers" description="Jaguar customers, their fuel card accounts, float and active tickets (read from the fuel card service)." />
+      <PageHeader title="Customers" />
       <div className="rounded-xl border border-[#E4E7F2] bg-white p-4">
         <MiniTable<PortalCustomerSummary>
           rows={rows}

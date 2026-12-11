@@ -23,7 +23,7 @@ export default async function CreditNotesPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageHeader title="Credit Notes" description="Jaguar credit notes raised from settlements: one for the under-canopy discount and one for the Jaguar contractual discount, per settlement." />
+      <PageHeader title="Credit Notes" />
       <div className="mb-6 grid gap-5 sm:grid-cols-2">
         <KpiCard label="Under-canopy total" value={<MoneyDisplay amount={result.totals.UNDER_CANOPY ?? 0} />} icon={AlertIcon} iconTint="blue" />
         <KpiCard label="Jaguar contractual total" value={<MoneyDisplay amount={result.totals.CONTRACTUAL ?? 0} />} icon={AlertIcon} iconTint="purple" />

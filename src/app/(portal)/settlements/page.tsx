@@ -16,14 +16,10 @@ export default async function SettlementsPage({ searchParams }: { searchParams: 
   const result = await listSettlements({ search: raw.search, station: raw.station, fromDate: raw.from, toDate: raw.to, page })
   const rows = toPlain(result.rows as SettlementRow[])
   const pages = Math.max(Math.ceil(result.totalRows / result.pageSize), 1)
-  const r = result.rates
 
   return (
     <div>
-      <PageHeader title="Dealer Settlements" description="One settlement line per completed fuelling, with the discounts and the net payable to the dealer." />
-      <p className="mb-5 rounded-xl bg-[#EEF2FF] px-4 py-3 text-sm text-[#3B3E63]">
-        Discounts are per litre{r ? ` (under-canopy KES ${r.under_canopy}/L, Jaguar KES ${r.jaguar}/L)` : ""}. The under-canopy discount is deducted from the dealer. The Jaguar discount is raised as a credit note only. Nothing is posted.
-      </p>
+      <PageHeader title="Dealer Settlements" />
       <div className="rounded-xl border border-[#E4E7F2] bg-white p-4">
         <MiniTable<SettlementRow>
           rows={rows}

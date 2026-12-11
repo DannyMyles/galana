@@ -37,7 +37,6 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
     <div>
       <PageHeader
         title="Statement of Account"
-        description="The OMC's account with JPL: confirmed wallet top-ups (credits) against completed fuelings at the agreed price (debits)."
         actions={<ExportButton dataset="statement" />}
       />
       <FilterBar>

@@ -8,7 +8,8 @@ import { MoneyDisplay } from "@/components/shared/money-display"
 import { DateTimeDisplay } from "@/components/shared/date-time-display"
 import { StationFormDialog } from "@/components/stations/station-form-dialog"
 import { Button } from "@/components/ui/button"
-import { Pencil } from "@/components/icons"
+import { Pencil, X as Ban } from "@/components/icons"
+import { RECORD_DOCTYPES, startForRecord, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
 import { getStationDetail } from "@/lib/data/details"
 import { getDealersForSelect, getFuelProductsForSelect } from "@/lib/data/stations"
 import { requirePermission } from "@/lib/rbac/guard"
@@ -19,6 +20,10 @@ export default async function StationDetailPage({ params }: { params: Promise<{ 
   const { id } = await params
   const [s, dealers, products] = await Promise.all([getStationDetail(id), getDealersForSelect(), getFuelProductsForSelect()])
   const canManage = hasPermission(user.roles, "stations:manage")
+  // Deactivation is Frappe's Station Deactivation workflow: its start roles decide who gets the button and its
+  // Station link filter decides which stations qualify.
+  const deactivate = await startForRecord(user.email as string, WORKFLOW_DOCTYPES.stationDeactivation, RECORD_DOCTYPES.station)
+  const deactivateHref = deactivate?.allows(s.id) ? deactivate.href(s.id) : null
 
   return (
     <DetailPage
@@ -29,7 +34,13 @@ export default async function StationDetailPage({ params }: { params: Promise<{ 
       subtitle={`${s.code} · ${s.county}, ${s.region}`}
       badge={<StatusBadge status={s.status} />}
       actions={
-        canManage ? (
+        <div className="flex flex-wrap gap-2">
+          {deactivateHref && (
+            <Button variant="outline" className="text-[#D01A2F]" render={<Link href={deactivateHref} />} nativeButton={false}>
+              <Ban className="size-4" /> Request deactivation
+            </Button>
+          )}
+          {canManage && (
           <StationFormDialog
             dealers={dealers}
             products={products}
@@ -37,7 +48,8 @@ export default async function StationDetailPage({ params }: { params: Promise<{ 
             trigger={<Button variant="outline" />}
             triggerContent={<><Pencil className="size-4" />Edit station</>}
           />
-        ) : undefined
+          )}
+        </div>
       }
       main={
         <>

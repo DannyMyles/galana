@@ -14,7 +14,7 @@ export default async function ApprovalsPage() {
   const rows = workflow ? await listWorkflowRequests(actor, { code: workflow.code, scope: "tasks" }) : []
   return (
     <div>
-      <PageHeader title="Top-up tasks" description="Wallet top-ups waiting for your step. You cannot decide a request you made yourself." />
+      <PageHeader title="Top-up tasks" />
       <WorkflowList rows={rows} emptyTitle="Nothing waiting for you" emptyDescription="Top-ups appear here when they reach a step your role acts on." />
     </div>
   )

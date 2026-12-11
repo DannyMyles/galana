@@ -20,7 +20,7 @@ export default async function IntegrationsPage() {
 
   return (
     <div>
-      <PageHeader title="Integrations" description="Contract inventory for the Jaguar, POS and JPL OMC interfaces. The portal is ready for each endpoint; none is connected yet." />
+      <PageHeader title="Integrations" />
       <AdministrationSubNav />
 
       <div className="mb-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">

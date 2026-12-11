@@ -29,7 +29,7 @@ export default async function CreditNoteDetailPage({ params }: { params: Promise
       subtitle={`${cn.station}${cn.vehicle ? ` · ${cn.vehicle}` : ""} · ${cn.date}`}
       badge={<StatusBadge status="PENDING" />}
       main={
-        <DetailSection title="Credit note" description="Raised to Jaguar from the settlement below. Nothing is posted.">
+        <DetailSection title="Credit note">
           <DetailFields columns={1} items={[
             { label: "Amount", value: <MoneyDisplay amount={cn.amount} /> },
             { label: "Litres", value: <LitresDisplay litres={cn.litres} /> },

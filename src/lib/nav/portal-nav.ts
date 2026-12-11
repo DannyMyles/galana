@@ -7,17 +7,13 @@ import {
   Fuel,
   Users,
   Wallet,
-  Landmark,
-  GitCompareArrows,
   BarChart3,
   UsersRound,
   ScrollText,
   ShieldCheck,
-  ReceiptText,
   SlidersHorizontal,
-  Undo2,
   Plug,
-  Route,
+  Settings,
 } from "@/components/icons"
 import type { Permission } from "@/lib/rbac/roles"
 
@@ -27,33 +23,51 @@ export interface PortalNavItem {
   icon: AppIcon
   /** Visible if the user holds ANY of these permissions. */
   permission: Permission | Permission[]
+  /** Pages shown as tabs inside this item. The item opens the first tab the user may see. */
+  tabs?: PortalNavTab[]
 }
 
+export interface PortalNavTab {
+  label: string
+  href: string
+  permission: Permission | Permission[]
+}
+
+/** Everything to do with stations, as tabs of the one Stations menu item. */
+export const STATIONS_TABS: PortalNavTab[] = [
+  { label: "Stations", href: "/stations", permission: ["stations:monitor", "stations:manage"] },
+  { label: "Dealers", href: "/stations/dealers", permission: ["stations:monitor", "dealers:manage"] },
+  { label: "POS Devices", href: "/stations/pos-devices", permission: ["stations:monitor", "pos-devices:manage"] },
+  { label: "EPRA Prices", href: "/stations/epra-prices", permission: ["stations:monitor", "epra-prices:manage"] },
+  { label: "Fuelings", href: "/stations/fuelings", permission: "fuelings:view" },
+  { label: "Requests", href: "/stations/requests", permission: "workflows:view" },
+]
+
+const anyOf = (tabs: PortalNavTab[]) => [...new Set(tabs.flatMap((t) => (Array.isArray(t.permission) ? t.permission : [t.permission])))]
+
+/**
+ * A sidebar entry: either one page, or a parent (label + icon) that opens to show its child pages.
+ * A parent is listed only if the user can see at least one child; with exactly one visible child it is
+ * shown as that page directly, so nobody gets a menu with a single item in it.
+ */
 export interface PortalNavGroup {
   label: string
+  icon: AppIcon
   items: PortalNavItem[]
 }
 
-/**
- * Primary portal navigation, mirrored from the wireframes' left rail. Every
- * screen in the wireframes — including the POS redemption flow — shares this
- * one sidebar/topbar shell, so "Validate Ticket" and "Failed Transactions"
- * live here too rather than in a separate POS layout.
- *
- * Grouped into sections purely for scanability in the sidebar — filter each
- * group's items with `hasPermission(session.user.roles, item.permission)`
- * and drop any group left with zero visible items.
- */
+/** Sidebar: a few top-level entries, the rest as child items. */
 export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
   {
-    label: "Overview",
+    label: "Dashboard",
+    icon: LayoutDashboard,
     items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, permission: "wallet:view" }],
   },
   {
-    label: "Operations",
+    label: "Card Activity",
+    icon: Ticket,
     items: [
       { label: "Validate Ticket", href: "/validate-ticket", icon: ShieldCheck, permission: "pos:validate-ticket" },
-      { label: "Workflows", href: "/workflows", icon: Route, permission: "workflows:view" },
       { label: "Fuel Tickets", href: "/fuel-tickets", icon: Ticket, permission: "tickets:monitor" },
       {
         label: "Transactions",
@@ -67,31 +81,27 @@ export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
         icon: AlertTriangle,
         permission: ["transactions:view-station", "transactions:view-all", "exceptions:resolve", "exceptions:view"],
       },
-      { label: "Stations", href: "/stations", icon: Fuel, permission: "stations:monitor" },
-      { label: "Station Fuelings", href: "/fuelings", icon: Fuel, permission: "fuelings:view" },
+      { label: "Customers", href: "/customers", icon: Users, permission: "reports:jaguar" },
     ],
+  },
+  {
+    label: "Stations",
+    icon: Fuel,
+    items: [{ label: "Stations", href: "/stations", icon: Fuel, permission: anyOf(STATIONS_TABS), tabs: STATIONS_TABS }],
   },
   {
     label: "Finance",
+    icon: Wallet,
     items: [
       { label: "Funding & Wallet", href: "/funding-wallet", icon: Wallet, permission: "wallet:view" },
       { label: "Statement of Account", href: "/statement", icon: ScrollText, permission: "statement:view" },
-      { label: "Settlements", href: "/settlements", icon: Landmark, permission: ["settlements:manage", "settlements:view", "reports:dealer"] },
-      { label: "Credit Notes", href: "/credit-notes", icon: ReceiptText, permission: ["credit-notes:manage", "credit-notes:approve", "credit-notes:view"] },
       { label: "Adjustments", href: "/adjustments", icon: SlidersHorizontal, permission: ["adjustments:create", "adjustments:approve", "adjustments:view"] },
-      { label: "Reversals", href: "/reversals", icon: Undo2, permission: ["reversals:request", "reversals:approve", "reversals:view"] },
-      {
-        label: "Reconciliation",
-        href: "/reconciliation",
-        icon: GitCompareArrows,
-        permission: ["reconciliation:manage", "reconciliation:view"],
-      },
     ],
   },
   {
-    label: "Insights",
+    label: "Reports",
+    icon: BarChart3,
     items: [
-      { label: "Customers", href: "/customers", icon: Users, permission: "reports:jaguar" },
       {
         label: "Reports",
         href: "/reports",
@@ -102,6 +112,7 @@ export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
   },
   {
     label: "Administration",
+    icon: Settings,
     items: [
       { label: "Users", href: "/administration/users", icon: UsersRound, permission: "users:manage" },
       { label: "Audit Log", href: "/administration/audit-log", icon: ScrollText, permission: "audit-log:view" },
@@ -110,6 +121,12 @@ export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
     ],
   },
 ]
+
+/**
+ * Pages switched off for now: not in the menu, and opening their address sends the user to their own
+ * start page (see src/lib/nav/hidden-page.ts). Remove a path here to bring its page back (and re-add its menu item).
+ */
+export const HIDDEN_PAGES = ["/reversals", "/settlements", "/credit-notes", "/reconciliation"] as const
 
 /** Flat, single-level navigation (no section headings). */
 export const PORTAL_NAV: PortalNavItem[] = PORTAL_NAV_GROUPS.flatMap((group) => group.items)

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Check, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { LoadingButton } from "@/components/shared/loading-button"
@@ -64,9 +64,6 @@ export function ApprovalActionBar({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{mode === "approve" ? approveLabel : rejectLabel} request</DialogTitle>
-            <DialogDescription>
-              {mode === "approve" ? "Your name, the time and any comment are recorded against this decision." : "A reason is required so the maker knows what to correct."}
-            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             <Label htmlFor="decision-text">{mode === "approve" ? "Comment (optional)" : "Reason"}</Label>

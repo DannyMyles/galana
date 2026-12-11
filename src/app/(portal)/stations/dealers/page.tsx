@@ -12,14 +12,14 @@ export default async function DealersPage() {
   const user = await requirePermission(["stations:monitor", "dealers:manage"])
   const dealers = await getDealers()
   const canManage = hasPermission(user.roles, "dealers:manage")
-  const registerHref = canManage ? await startHref(user.email as string, WORKFLOW_DOCTYPES.dealerCreation) : null
+  // Frappe's Dealer Creation workflow decides who may register a dealer (its start roles), not a portal permission.
+  const registerHref = await startHref(user.email as string, WORKFLOW_DOCTYPES.dealerCreation)
 
   return (
     <div>
       <PageHeader
         title="Dealers"
-        description="Station ownership and settlement information. New dealers are registered through Dealer Creation (OMC approval, director activation and dealer users)."
-        actions={registerHref ? <AddButton label="Register dealer" render={<Link href={registerHref} />} nativeButton={false} /> : undefined}
+        actions={registerHref ? <AddButton showLabel label="Register dealer" render={<Link href={registerHref} />} nativeButton={false} /> : undefined}
       />
       <StationsSubNav />
       <DealersTable dealers={dealers} canManage={canManage} />

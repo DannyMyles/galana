@@ -14,7 +14,6 @@ export default async function ValidateTicketPage() {
     <div>
       <PageHeader
         title="Validate Ticket"
-        description="Check a Jaguar fuel ticket against the fuel card service. Checking does not use the ticket."
       />
       <JaguarTicketCheck />
     </div>

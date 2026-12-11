@@ -46,7 +46,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   } catch (error) {
     return (
       <div>
-        <PageHeader title="Workflows" />
+        <PageHeader title="Tasks" />
         <ErrorState title="Workflows are unavailable" description={error instanceof Error ? error.message : "The JPL ERP could not be reached."} />
       </div>
     )
@@ -56,8 +56,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
   return (
     <div>
       <PageHeader
-        title="Workflows"
-        description="OMC Portal Workflows agreed with JPL: onboarding, stations, dealers, POS, deactivation, deposits and EPRA prices. OMC steps are done here; JPL steps happen in the JPL ERP and show up live."
+        title="Tasks"
         actions={<StartRequestMenu workflows={startable.map((w) => ({ code: w.code, label: w.label, description: w.description }))} />}
       />
       <QueryTabs param="scope" tabs={SCOPES} />

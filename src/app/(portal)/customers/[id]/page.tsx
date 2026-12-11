@@ -1,4 +1,6 @@
 import { auth } from "@/auth"
+import { ErrorState } from "@/components/shared/error-state"
+import { PageHeader } from "@/components/shared/page-header"
 import { DetailPage, DetailSection, DetailFields, DetailStat } from "@/components/shared/detail"
 import { MiniTable } from "@/components/shared/mini-table"
 import { MoneyDisplay, LitresDisplay } from "@/components/shared/money-display"
@@ -15,7 +17,18 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   const session = await auth()
   const { id } = await params
   const name = decodeURIComponent(id)
-  const c = await customerFor(session!.user!.email as string, name)
+  let c
+  try {
+    c = await customerFor(session!.user!.email as string, name)
+  } catch (error) {
+    // The ERP explains why (e.g. the customer is set up as a non-commercial account); show it instead of crashing.
+    return (
+      <div>
+        <PageHeader title={name} />
+        <ErrorState title="This customer can't be shown" description={error instanceof Error ? error.message : "The JPL ERP could not be reached."} />
+      </div>
+    )
+  }
   const portal = await getFuelCardSummaryForCustomer(name)
 
   return (
@@ -66,7 +79,11 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
           <DetailFields columns={1} items={[
             { label: "Account type", value: c.accountType ?? "—" },
             { label: "Account status", value: c.accountStatus ?? "—" },
-            { label: "Fuel card service", value: portal?.state === "ok" ? "Connected" : "Not connected" },
+            {
+              label: "Fuel card service",
+              // No account is not a connection problem: say which it is.
+              value: portal?.state === "ok" ? "Connected" : !c.accountType && portal?.state === "error" ? "No account yet" : "Not connected",
+            },
           ]} />
         </DetailSection>
       }

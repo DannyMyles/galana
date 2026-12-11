@@ -24,7 +24,6 @@ export function JaguarTicketCheck() {
   return (
     <section className="mt-10 rounded-xl border border-[#E4E7F2] bg-white p-5">
       <h2 className="mb-1 text-base font-semibold text-[#1B1D3A]">Check a Jaguar ticket</h2>
-      <p className="mb-4 text-xs text-[#6A6C8C]">Looks the ticket up in the fuel card service. Checking does not use the ticket.</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input placeholder="Ticket reference" value={reference} onChange={(e) => setReference(e.target.value)} />
         <Input placeholder="Authorisation code" value={code} onChange={(e) => setCode(e.target.value)} />

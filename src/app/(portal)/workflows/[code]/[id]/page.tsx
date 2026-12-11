@@ -4,12 +4,11 @@ import { Route } from "@/components/icons"
 import { DetailPage, DetailSection } from "@/components/shared/detail"
 import { DateDisplay, DateTimeDisplay } from "@/components/shared/date-time-display"
 import { MoneyDisplay } from "@/components/shared/money-display"
-import { ProcessMap } from "@/components/workflows/process-map"
 import { WorkflowActions } from "@/components/workflows/workflow-actions"
 import { WorkflowTimeline } from "@/components/workflows/workflow-timeline"
 import { DueChip, WaitingOnChip, WorkflowStateBadge } from "@/components/workflows/workflow-state-badge"
 import { requirePermission } from "@/lib/rbac/guard"
-import { getWorkflowLinkOptions } from "@/lib/data/workflows"
+import { areaForWorkflow, getWorkflowLinkOptions } from "@/lib/data/workflows"
 import {
   getWorkflowCatalog,
   getWorkflowRequest,
@@ -40,9 +39,11 @@ function linkFor(meta: { fieldtype: string; options: string | null }, value: str
   return RECORD_PAGES[meta.options] ? `${RECORD_PAGES[meta.options]}/${encodeURIComponent(value)}` : null
 }
 
-function FieldValue({ meta, value, catalog }: { meta: { fieldtype: string; options: string | null }; value: unknown; catalog: WorkflowDefinition[] }) {
+function FieldValue({ meta, value, catalog }: { meta: { fieldtype: string; options: string | null; optionLabels?: Record<string, string> | null }; value: unknown; catalog: WorkflowDefinition[] }) {
   const v = String(value)
   const type = meta.fieldtype
+  // Coded choices (e.g. COCO) show the label the doctype gives them.
+  if (meta.optionLabels?.[v]) return <span>{meta.optionLabels[v]}</span>
   const href = linkFor(meta, v, catalog)
   if (href) return <Link href={href} className="text-[#1226AA] hover:underline">{v}</Link>
   if (type === "Currency") return <MoneyDisplay amount={Number(value)} />
@@ -76,9 +77,10 @@ function Details({ request, catalog }: { request: WorkflowRequestDetail; catalog
         // A link column with a "<field>_name" companion (e.g. product + product_name) shows the name, code underneath.
         const named = new Set(columns.filter((c) => columns.some((x) => x.fieldname === `${c.fieldname}_name`)).map((c) => c.fieldname))
         const shown = columns.filter((c) => !named.has(c.fieldname.replace(/_name$/, "")) || !c.fieldname.endsWith("_name"))
-        const cell = (c: { fieldname: string; fieldtype: string }, r: Record<string, unknown>) => {
+        const cell = (c: { fieldname: string; fieldtype: string; optionLabels?: Record<string, string> | null }, r: Record<string, unknown>) => {
           const v = r[c.fieldname]
           if (v === null || v === undefined || v === "") return "—"
+          if (c.optionLabels?.[String(v)]) return c.optionLabels[String(v)]
           if (named.has(c.fieldname)) return (<><span>{String(r[`${c.fieldname}_name`] ?? v)}</span><span className="block text-xs text-[#6A6C8C]">{String(v)}</span></>)
           if (c.fieldtype === "Currency") return <MoneyDisplay amount={Number(v)} />
           if (c.fieldtype === "Check") return v ? "Yes" : "No"
@@ -90,7 +92,7 @@ function Details({ request, catalog }: { request: WorkflowRequestDetail; catalog
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[#6A6C8C]">{meta.label}</p>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-[#6A6C8C]">{shown.map((c) => <th key={c.fieldname} className={`pr-4 pb-2 font-medium ${c.fieldtype === "Currency" ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
+                <thead><tr className="text-left text-xs text-[#6A6C8C]">{shown.map((c) => <th key={c.fieldname} className={`pr-4 pb-2 font-medium ${c.fieldtype === "Currency" ? "text-right" : ""}`}>{named.has(c.fieldname) ? (columns.find((x) => x.fieldname === `${c.fieldname}_name`)?.label ?? c.label) : c.label}</th>)}</tr></thead>
                 <tbody className="divide-y divide-[#EEF0F8]">
                   {rows.map((r, i) => <tr key={i}>{shown.map((c) => <td key={c.fieldname} className={`py-2 pr-4 align-top ${c.fieldtype === "Currency" ? "text-right" : ""}`}>{cell(c, r)}</td>)}</tr>)}
                 </tbody>
@@ -149,49 +151,43 @@ export default async function WorkflowRequestPage({ params, searchParams }: { pa
   }
   const links = request.actions.length ? await getWorkflowLinkOptions() : {}
 
+  const area = areaForWorkflow(definition)
+  const yourTurn = request.actions.length > 0
+
   return (
     <DetailPage
-      backHref="/workflows"
-      backLabel="Workflows"
+      backHref={area.href}
+      backLabel={area.label}
       icon={Route}
       title={request.title}
       subtitle={<>{request.workflow} · {request.id} · started by {request.startedByName} on <DateDisplay value={request.createdAt} /></>}
-      badge={<WorkflowStateBadge state={request.state} style={request.style} waitingOn={request.waitingOn} terminal={request.terminal} yourTurn={request.actions.length > 0} />}
+      badge={<WorkflowStateBadge state={request.state} style={request.style} waitingOn={request.waitingOn} terminal={request.terminal} yourTurn={yourTurn} />}
+      actions={yourTurn ? <WorkflowActions code={c} id={request.id} actions={request.actions} data={request.data} links={links} /> : undefined}
       main={
         <>
           <SentBackBanner request={request} />
-          <DetailSection
-            title={request.terminal ? "Finished" : request.actions.length ? "Your action" : "Waiting"}
-            description={request.terminal ? undefined : request.note ?? undefined}
-            actions={
-              <div className="flex flex-col items-end gap-1">
-                <WaitingOnChip waitingOn={request.waitingOn} lane={request.lane} />
-                <DueChip dueAt={request.dueAt} dueAction={request.dueAction} />
-              </div>
-            }
-          >
-            {request.actions.length ? (
-              <WorkflowActions code={c} id={request.id} actions={request.actions} data={request.data} links={links} />
-            ) : (
-              <p className="text-sm text-[#3B3E63]">
-                {request.terminal
-                  ? `This request is ${request.state.toLowerCase()}.`
+          <div className="flex flex-col gap-2 rounded-2xl border border-[#EEF0F8] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between" data-testid="workflow-status">
+            <p className="text-sm text-[#3B3E63]">
+              {request.terminal
+                ? `This request is ${request.state.toLowerCase()}.`
+                : yourTurn
+                  ? <><span className="font-semibold text-[#0B0B33]">Your turn.</span> {request.note ?? "Choose a step from Actions."}</>
                   : request.waitingOn !== "OMC"
                     ? `With JPL (${request.lane}). They act in the JPL ERP; this page updates as soon as they do.`
                     : `With ${request.lane}. Nothing for you to do at this step.`}
-              </p>
+            </p>
+            {!request.terminal && (
+              <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+                <WaitingOnChip waitingOn={request.waitingOn} lane={request.lane} />
+                <DueChip dueAt={request.dueAt} dueAction={request.dueAction} />
+              </div>
             )}
-          </DetailSection>
+          </div>
           <DetailSection title="Details"><Details request={request} catalog={catalog} /></DetailSection>
-          <DetailSection title="Timeline" description="Every step, decision and reason, from Frappe">
+          <DetailSection title="Activity">
             <WorkflowTimeline entries={request.timeline} />
           </DetailSection>
         </>
-      }
-      aside={
-        <DetailSection title="Process" description={definition.description}>
-          <ProcessMap definition={definition} request={request} />
-        </DetailSection>
       }
     />
   )

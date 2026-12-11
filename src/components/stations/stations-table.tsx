@@ -20,7 +20,6 @@ const STATUS_TRANSITIONS: Record<StationStatus, { label: string; next: "ACTIVE" 
   SUSPENDED: [{ label: "Reactivate", next: "ACTIVE" }],
   DEACTIVATED: [],
 }
-const CAN_REQUEST_DEACTIVATION: StationStatus[] = ["ACTIVE", "SUSPENDED"]
 
 export function StationsTable({
   rows,
@@ -29,7 +28,7 @@ export function StationsTable({
   dealers,
   products,
   canManage = true,
-  deactivateHref = null,
+  deactivateHrefs = {},
 }: {
   rows: StationListRow[]
   totalRows: number
@@ -37,8 +36,8 @@ export function StationsTable({
   dealers: { id: string; name: string }[]
   products: { id: string; name: string }[]
   canManage?: boolean
-  /** Start link of the Station Deactivation workflow (null if the user cannot start it). */
-  deactivateHref?: string | null
+  /** Station id → Station Deactivation start link, for the stations Frappe lets this user deactivate. */
+  deactivateHrefs?: Record<string, string>
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -78,8 +77,8 @@ export function StationsTable({
               router.refresh()
             },
           })),
-          ...(canManage && deactivateHref && CAN_REQUEST_DEACTIVATION.includes(r.status as StationStatus)
-            ? [{ label: "Request deactivation", icon: Ban, destructive: true, menuOnly: true, href: `${deactivateHref}?station=${encodeURIComponent(r.id)}` }]
+          ...(deactivateHrefs[r.id]
+            ? [{ label: "Request deactivation", icon: Ban, destructive: true, menuOnly: true, href: deactivateHrefs[r.id] }]
             : []),
         ]}
       >

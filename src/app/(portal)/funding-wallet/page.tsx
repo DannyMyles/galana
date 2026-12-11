@@ -15,8 +15,6 @@ export default async function FundingWalletPage() {
   await requirePermission(["wallet:view"])
   const session = await auth()
   const actor = session!.user!.email as string
-  const roles = (session?.user?.roles ?? []) as string[]
-  const isMaker = roles.includes("FINANCE_MAKER") || roles.includes("SYSTEM_ADMIN")
 
   // A top-up is the wallet-deposit workflow in Frappe: states, lanes and who can act come from there.
   const workflow = await getWorkflowForDoctype(actor, WORKFLOW_DOCTYPES.walletDeposit)
@@ -32,10 +30,10 @@ export default async function FundingWalletPage() {
     <div>
       <PageHeader
         title="Funding Wallet"
-        description={workflow?.description ?? "Top-up requests for the prepaid fuel wallet."}
         actions={
           <div className="flex gap-2">
-            {isMaker && <Link href="/funding-wallet/topup" className="rounded-lg bg-[#1226AA] px-4 py-2 text-sm font-medium text-white">New request</Link>}
+            {/* Frappe's start roles for the deposit workflow decide who may raise a top-up. */}
+            {workflow?.canCreate && <Link href="/funding-wallet/topup" className="rounded-lg bg-[#1226AA] px-4 py-2 text-sm font-medium text-white">New request</Link>}
             {yourTurn.size > 0 && <Link href="/funding-wallet/approvals" className="rounded-lg border px-4 py-2 text-sm font-medium">Your tasks ({yourTurn.size})</Link>}
           </div>
         }

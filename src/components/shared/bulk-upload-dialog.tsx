@@ -23,7 +23,7 @@ export function BulkUploadDialog({
   onUpload,
 }: {
   title: string
-  description: string
+  description?: string
   templateName: string
   template: string
   onUpload: (csv: string) => Promise<BulkResult>
@@ -69,7 +69,7 @@ export function BulkUploadDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
         <a

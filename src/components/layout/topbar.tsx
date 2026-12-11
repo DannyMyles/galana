@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
-import { Bell, LogOut, Settings, ChevronDownIcon } from "@/components/icons"
+import Link from "next/link"
+import { Bell, ListChecks, LogOut, Settings, ChevronDownIcon } from "@/components/icons"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -47,11 +48,13 @@ export function Topbar({
   primaryRole,
   roles,
   notifications,
+  taskCount = 0,
 }: {
   userName: string
   primaryRole?: Role
   roles: Role[]
   notifications: TopbarNotification[]
+  taskCount?: number
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -59,7 +62,7 @@ export function Topbar({
   const current = [...PORTAL_NAV]
     .sort((a, b) => b.href.length - a.href.length)
     .find((item) => pathname.startsWith(item.href))
-  const title = current?.label ?? "Galana Portal"
+  const title = current?.label ?? (pathname.startsWith("/workflows") ? "Tasks" : "Galana Portal")
   const settings = SETTINGS_LINKS.filter((link) => hasPermission(roles, link.permission))
 
   return (
@@ -90,6 +93,17 @@ export function Topbar({
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        {hasPermission(roles, "workflows:view") && (
+          <Link href="/workflows" className={iconButton} aria-label={`Tasks${taskCount ? `: ${taskCount} waiting` : ""}`} title="Tasks waiting on you">
+            <ListChecks className="size-5" />
+            {taskCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 flex size-[18px] items-center justify-center rounded-full bg-[#1226AA] text-[10px] font-semibold text-white ring-2 ring-white">
+                {taskCount > 99 ? "99+" : taskCount}
+              </span>
+            )}
+          </Link>
+        )}
 
         <DropdownMenu>
           <DropdownMenuTrigger className={iconButton} aria-label="Notifications">

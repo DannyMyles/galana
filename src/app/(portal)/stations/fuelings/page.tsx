@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { PageHeader } from "@/components/shared/page-header"
+import { StationsSubNav } from "@/components/stations/stations-subnav"
 import { FilterBar, SelectFilter, DateFilter } from "@/components/shared/filters"
 import { ExportButton } from "@/components/shared/export-button"
 import { ErrorState } from "@/components/shared/error-state"
@@ -37,9 +38,9 @@ export default async function FuelingsPage({ searchParams }: { searchParams: Pro
     <div>
       <PageHeader
         title="Station Fuelings"
-        description="Each fuel card fueling at the pump: what was dispensed, any partial fulfilment, and the station's FMS / eTIMS references once completed."
         actions={<ExportButton dataset="fuelings" />}
       />
+      <StationsSubNav />
       <FilterBar>
         <SelectFilter param="status" placeholder="All fuelings" options={STATUSES} />
         <DateFilter />
@@ -72,7 +73,7 @@ export default async function FuelingsPage({ searchParams }: { searchParams: Pro
               header: "",
               cell: (f) =>
                 f.completed_on ? (
-                  <Link href={`/fuelings/${encodeURIComponent(f.name)}/receipt`} className="text-sm font-medium text-[#1226AA] hover:underline">
+                  <Link href={`/stations/fuelings/${encodeURIComponent(f.name)}/receipt`} className="text-sm font-medium text-[#1226AA] hover:underline">
                     Receipt
                   </Link>
                 ) : null,

@@ -1,7 +1,5 @@
 import { notFound, redirect } from "next/navigation"
 import { PageHeader } from "@/components/shared/page-header"
-import { DetailSection } from "@/components/shared/detail"
-import { ProcessMap } from "@/components/workflows/process-map"
 import { StartWorkflowForm } from "@/components/workflows/start-workflow-form"
 import { requirePermission } from "@/lib/rbac/guard"
 import { getWorkflowLinkOptions } from "@/lib/data/workflows"
@@ -23,15 +21,8 @@ export default async function StartWorkflowPage({ params, searchParams }: { para
 
   return (
     <div>
-      <PageHeader title={`New ${definition.label} request`} description={definition.description} />
-      <div className="grid gap-5 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <StartWorkflowForm definition={definition} links={links} prefill={prefill} />
-        </div>
-        <DetailSection title="What happens next">
-          <ProcessMap definition={definition} />
-        </DetailSection>
-      </div>
+      <PageHeader title={`New ${definition.label} request`} />
+      <StartWorkflowForm definition={definition} links={links} prefill={prefill} />
     </div>
   )
 }

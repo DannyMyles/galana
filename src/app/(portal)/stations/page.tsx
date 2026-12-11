@@ -8,7 +8,7 @@ import { stationFiltersSchema } from "@/lib/validations/station"
 import { requirePermission } from "@/lib/rbac/guard"
 import { hasPermission } from "@/lib/rbac/roles"
 import { AddButton } from "@/components/shared/add-button"
-import { startHref, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
+import { RECORD_DOCTYPES, startForRecord, startHref, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
 
 export default async function StationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePermission(["stations:monitor", "stations:manage"])
@@ -17,25 +17,23 @@ export default async function StationsPage({ searchParams }: { searchParams: Pro
 
   const [{ rows, totalRows, pageSize, regions }, dealers, products] = await Promise.all([getStations(filters), getDealersForSelect(), getFuelProductsForSelect()])
   const canManage = hasPermission(user.roles, "stations:manage")
-  // New stations and deactivations are Frappe workflows; their start links come from the workflow catalog.
-  const [addHref, deactivateHref] = canManage
-    ? await Promise.all([startHref(user.email as string, WORKFLOW_DOCTYPES.stationCreation), startHref(user.email as string, WORKFLOW_DOCTYPES.stationDeactivation)])
-    : [null, null]
+  // New stations and deactivations are Frappe workflows: their start roles decide who gets the buttons, and the
+  // deactivation's Station link filter (in Frappe) decides which stations can be deactivated.
+  const [addHref, deactivate] = await Promise.all([
+    startHref(user.email as string, WORKFLOW_DOCTYPES.stationCreation),
+    startForRecord(user.email as string, WORKFLOW_DOCTYPES.stationDeactivation, RECORD_DOCTYPES.station),
+  ])
+  const deactivateHrefs = Object.fromEntries(rows.filter((r) => deactivate?.allows(r.id)).map((r) => [r.id, deactivate!.href(r.id)]))
 
   return (
     <div>
       <PageHeader
         title="Stations"
-        description="Station master data and product availability. New stations go through Station Creation (OMC and JPL approval, then POS installation) and stay Onboarding until their POS is handed over."
-        actions={
-          canManage ? (
-            addHref ? <AddButton label="Add station" render={<Link href={addHref} />} nativeButton={false} /> : undefined
-          ) : undefined
-        }
+        actions={addHref ? <AddButton showLabel label="Add station" render={<Link href={addHref} />} nativeButton={false} /> : undefined}
       />
       <StationsSubNav />
       <StationsFilters regions={regions} />
-      <StationsTable rows={rows} totalRows={totalRows} pageSize={pageSize} dealers={dealers} products={products} canManage={canManage} deactivateHref={deactivateHref} />
+      <StationsTable rows={rows} totalRows={totalRows} pageSize={pageSize} dealers={dealers} products={products} canManage={canManage} deactivateHrefs={deactivateHrefs} />
     </div>
   )
 }

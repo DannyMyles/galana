@@ -133,7 +133,9 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
       )
     }
     case "Link": {
-      const options = links[field.options ?? ""]
+      const all = links[field.options ?? ""]
+      const allowed = field.allowedValues ? new Set(field.allowedValues) : null
+      const options = all && allowed ? all.filter((o) => allowed.has(o.value)) : all
       if (!options) return <Input id={id} value={str} onChange={(e) => onChange(e.target.value)} />
       return (
         <Select value={str || NONE} onValueChange={(v) => onChange(!v || v === NONE ? "" : v)}>
@@ -204,27 +206,108 @@ function FileInput({ id, value, onChange }: { id: string; value: string; onChang
   )
 }
 
-function TableInput({ field, value, onChange, links, count }: { field: WorkflowField; value: Row[]; onChange: (v: Row[]) => void; links: LinkOptions; count?: number }) {
+/** "Pump Number" → "Pump", so a generator can say "Pumps" and "Nozzles per pump". */
+const unitName = (label: string) => label.replace(/\s*(number|no\.?|#)\s*$/i, "").trim() || label
+
+/**
+ * Builds the rows of a numbered table in one go: N units (e.g. pumps) × M positions each (e.g. nozzles),
+ * with the other columns (e.g. product) chosen once per position and repeated for every unit.
+ * Rows stay editable afterwards. Used for any table whose first two number columns number its rows.
+ */
+function RowGenerator({
+  cols, unitCol, subCol, count, links, onGenerate,
+}: { cols: WorkflowField[]; unitCol: WorkflowField; subCol?: WorkflowField; count?: number; links: LinkOptions; onGenerate: (rows: Row[], units: number) => void }) {
+  const [units, setUnits] = useState(String(count ?? ""))
+  const [subs, setSubs] = useState("1")
+  const [perSub, setPerSub] = useState<Row[]>([{}])
+  const others = cols.filter((c) => c !== unitCol && c !== subCol)
+  const unit = unitName(unitCol.label)
+  const sub = subCol ? unitName(subCol.label) : null
+  const nUnits = Math.max(0, Math.floor(Number(units) || 0))
+  const nSubs = subCol ? Math.max(1, Math.floor(Number(subs) || 1)) : 1
+  const positions = Array.from({ length: nSubs }, (_, j) => perSub[j] ?? {})
+  const generate = () => {
+    const rows: Row[] = []
+    for (let i = 1; i <= nUnits; i++) {
+      positions.forEach((pos, j) => {
+        rows.push({
+          ...Object.fromEntries(cols.map((c) => [c.fieldname, ""])),
+          ...pos,
+          [unitCol.fieldname]: i,
+          ...(subCol ? { [subCol.fieldname]: j + 1 } : {}),
+        })
+      })
+    }
+    onGenerate(rows, nUnits)
+  }
+  return (
+    <div className="grid gap-3 rounded-xl border border-dashed border-[#C9CEE6] p-3" data-testid="row-generator">
+      <p className="text-sm font-medium text-[#1B1D3A]">Fill in quickly</p>
+      <div className="flex flex-wrap gap-3">
+        <label className="grid gap-1 text-xs text-[#6A6C8C]">
+          Number of {unit.toLowerCase()}s
+          <Input type="number" min={1} className="w-32" value={units} onChange={(e) => setUnits(e.target.value)} aria-label={`Number of ${unit.toLowerCase()}s`} />
+        </label>
+        {sub && (
+          <label className="grid gap-1 text-xs text-[#6A6C8C]">
+            {sub}s per {unit.toLowerCase()}
+            <Input type="number" min={1} className="w-32" value={subs} onChange={(e) => setSubs(e.target.value)} aria-label={`${sub}s per ${unit.toLowerCase()}`} />
+          </label>
+        )}
+      </div>
+      {others.length > 0 && (
+        <div className="grid gap-2">
+          {positions.map((pos, j) => (
+            <div key={j} className="grid items-end gap-2" style={{ gridTemplateColumns: `7rem repeat(${others.length}, minmax(0, 1fr))` }}>
+              <span className="pb-2 text-xs text-[#6A6C8C]">{sub ? `${sub} ${j + 1}` : `Every ${unit.toLowerCase()}`}</span>
+              {others.map((c) => (
+                <div key={c.fieldname} className="grid gap-1">
+                  {j === 0 && <span className="text-xs text-[#6A6C8C]">{c.label}</span>}
+                  <SingleInput
+                    field={c}
+                    value={pos[c.fieldname]}
+                    links={links}
+                    id={`gen-${unitCol.fieldname}-${j}-${c.fieldname}`}
+                    onChange={(v) => setPerSub(Array.from({ length: Math.max(perSub.length, j + 1) }, (_, k) => (k === j ? { ...(perSub[k] ?? {}), [c.fieldname]: v } : perSub[k] ?? {})))}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center gap-3">
+        <Button type="button" size="sm" disabled={nUnits === 0} onClick={generate}>
+          Create {nUnits * nSubs} row{nUnits * nSubs === 1 ? "" : "s"}
+        </Button>
+        <span className="text-xs text-[#6A6C8C]">Replaces the rows below. You can still edit any row afterwards.</span>
+      </div>
+    </div>
+  )
+}
+
+function TableInput({
+  field, value, onChange, links, count, onGenerate,
+}: { field: WorkflowField; value: Row[]; onChange: (v: Row[]) => void; links: LinkOptions; count?: number; onGenerate?: (rows: Row[], units: number) => void }) {
   const cols = field.fields ?? []
   const rows = value ?? []
   const intCols = cols.filter((c) => c.fieldtype === "Int")
-  /** One row per unit of the related count (e.g. Number of Pumps): the first number column counts up, other numbers start at 1. */
-  const fillFromCount = () => {
-    const n = count ?? 0
-    onChange(
-      Array.from({ length: n }, (_, i) => ({
-        ...blank(),
-        ...(rows[i] ?? {}),
-        ...(intCols[0] ? { [intCols[0].fieldname]: i + 1 } : {}),
-        ...Object.fromEntries(intCols.slice(1).map((c) => [c.fieldname, rows[i]?.[c.fieldname] || 1])),
-      })),
-    )
-  }
   const setCell = (i: number, key: string, v: unknown) => onChange(rows.map((r, idx) => (idx === i ? { ...r, [key]: v } : r)))
   const blank = () => Object.fromEntries(cols.map((c) => [c.fieldname, c.fieldtype === "Select" ? (c.options ?? "").split("\n").filter(Boolean)[0] ?? "" : ""]))
   return (
     <div className="grid gap-2">
+      {intCols[0] && (
+        <RowGenerator
+          cols={cols}
+          unitCol={intCols[0]}
+          subCol={intCols[1]}
+          count={count}
+          links={links}
+          onGenerate={onGenerate ?? ((generated) => onChange(generated))}
+        />
+      )}
       {rows.length === 0 && <p className="rounded-xl bg-[#F6F7FB] px-4 py-3 text-sm text-[#6A6C8C]">No rows yet.</p>}
+      {rows.length > 0 && <p className="text-xs text-[#6A6C8C]">{rows.length} row{rows.length === 1 ? "" : "s"}</p>}
       {rows.map((row, i) => (
         <div key={i} className="grid items-end gap-2 rounded-xl bg-[#F6F7FB] p-3" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr)) auto` }}>
           {cols.map((c) => (
@@ -242,11 +325,6 @@ function TableInput({ field, value, onChange, links, count }: { field: WorkflowF
         <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, blank()])}>
           <Plus className="size-4" /> Add row
         </Button>
-        {count && count > 0 && count !== rows.length ? (
-          <Button type="button" variant="outline" size="sm" onClick={fillFromCount}>
-            Set up {count} row{count === 1 ? "" : "s"}
-          </Button>
-        ) : null}
       </div>
     </div>
   )
@@ -295,7 +373,17 @@ function FieldBlock({ f, values, onChange, links }: { f: WorkflowField; values: 
         </Label>
       )}
       {f.fieldtype === "Table" ? (
-        <TableInput field={f} value={values[f.fieldname] as Row[]} onChange={set} links={links} count={Number(values[`number_of_${f.fieldname}`]) || undefined} />
+        <TableInput
+          field={f}
+          value={values[f.fieldname] as Row[]}
+          onChange={set}
+          links={links}
+          count={Number(values[`number_of_${f.fieldname}`]) || undefined}
+          // A form that also asks "Number of pumps" gets it filled from the generator, so the two always agree.
+          onGenerate={(rows, units) =>
+            onChange({ ...values, [f.fieldname]: rows, ...(`number_of_${f.fieldname}` in values ? { [`number_of_${f.fieldname}`]: units } : {}) })
+          }
+        />
       ) : (
         <SingleInput field={f} value={values[f.fieldname]} onChange={set} links={links} id={id} />
       )}

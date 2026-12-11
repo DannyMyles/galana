@@ -39,7 +39,6 @@ export default async function FuelingReceiptPage({ params }: { params: Promise<{
       <div className="print:hidden">
         <PageHeader
           title="Fueling receipt"
-          description="The station's ETR reference for this fueling. The tax invoice itself is issued by the station's ETR (eTIMS)."
           actions={
             <>
               <Link href={`/workflows/STATION_FUELING/${encodeURIComponent(f.name)}`} className="text-sm font-medium text-[#1226AA] hover:underline">

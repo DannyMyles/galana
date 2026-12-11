@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Cpu, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { addApprovedVersion, removeApprovedVersion } from "@/app/(portal)/stations/pos-devices/actions"
 
@@ -37,7 +37,6 @@ export function SoftwareVersionsDialog({ versions }: { versions: { id: string; v
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Approved POS software versions</DialogTitle>
-          <DialogDescription>Devices running any other version are flagged in the device list.</DialogDescription>
         </DialogHeader>
         <div className="flex gap-2">
           <Input value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. GTK-V2.5" onKeyDown={(e) => e.key === "Enter" && value.trim() && run(() => addApprovedVersion(value), "Version approved.")} />

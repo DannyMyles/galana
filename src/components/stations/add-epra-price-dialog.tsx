@@ -62,7 +62,7 @@ export function AddEpraPriceDialog({ products }: { products: ProductOption[] }) 
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<AddButton label="Update EPRA price" />} />
+      <DialogTrigger render={<AddButton showLabel label="Update EPRA price" />} />
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Update EPRA Price</DialogTitle>
@@ -78,7 +78,7 @@ export function AddEpraPriceDialog({ products }: { products: ProductOption[] }) 
                   <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
                     <FormControl>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select product" />
+                        <SelectValue placeholder="Select product">{(id: string | null) => products.find((p) => p.id === id)?.name ?? "Select product"}</SelectValue>
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

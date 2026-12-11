@@ -34,7 +34,12 @@ export function StationSelector({
       disabled={disabled}
     >
       <SelectTrigger className="w-full">
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder}>
+          {(id: string | null) => {
+            const s = stations.find((x) => x.id === id)
+            return s ? `${s.name} (${s.code})` : placeholder
+          }}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {stations.map((station) => (

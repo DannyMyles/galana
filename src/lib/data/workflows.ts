@@ -12,6 +12,29 @@ export const WORKFLOW_DOCTYPES = {
   epraUpdate: "Galana EPRA Price Update",
 } as const
 
+/**
+ * Portal sections that list workflow requests, as in Frappe where a doctype's records live in its own module.
+ * Which workflow belongs to which section is set in Frappe (Workflow › Portal Area); a workflow with no area,
+ * or one the portal has no section for, is still reachable from Tasks.
+ */
+export const WORKFLOW_AREAS = [
+  { key: "stations", label: "Station requests", href: "/stations/requests", navHref: "/stations" },
+  { key: "funding", label: "Funding Wallet", href: "/funding-wallet", navHref: "/funding-wallet" },
+  { key: "fuelings", label: "Fuelings", href: "/stations/fuelings", navHref: "/stations" },
+] as const
+
+export const TASKS_HREF = "/workflows"
+
+export function areaOf(workflow: Pick<WorkflowDefinition, "portalArea">) {
+  return WORKFLOW_AREAS.find((a) => a.key === workflow.portalArea) ?? null
+}
+
+/** The list a request belongs to (its "back" link). */
+export function areaForWorkflow(workflow: Pick<WorkflowDefinition, "portalArea">): { label: string; href: string } {
+  const area = areaOf(workflow)
+  return area ? { label: area.label, href: area.href } : { label: "Tasks", href: TASKS_HREF }
+}
+
 export async function getWorkflowForDoctype(actor: string, doctype: string): Promise<WorkflowDefinition | null> {
   const catalog = await getWorkflowCatalog(actor).catch(() => [])
   return catalog.find((w) => w.doctype === doctype) ?? null
@@ -22,6 +45,32 @@ export async function startHref(actor: string, doctype: string, query = ""): Pro
   const w = await getWorkflowForDoctype(actor, doctype)
   return w?.canCreate ? `/workflows/new/${w.code}${query}` : null
 }
+
+/**
+ * Start link for a workflow about one record (e.g. deactivating a station), or null when the user cannot start it
+ * or Frappe's link filter on that field excludes the record. The record is passed as ?<fieldname>=<id>.
+ */
+export async function startForRecord(actor: string, doctype: string, linkedDoctype: string) {
+  const w = await getWorkflowForDoctype(actor, doctype)
+  const field = w?.createFields.find((f) => f.fieldtype === "Link" && f.options === linkedDoctype)
+  if (!w?.canCreate || !field) return null
+  const allowed = field.allowedValues ? new Set(field.allowedValues) : null
+  return {
+    href: (id: string) => `/workflows/new/${w.code}?${field.fieldname}=${encodeURIComponent(id)}`,
+    allows: (id: string) => !allowed || allowed.has(id),
+    allowedValues: field.allowedValues ?? null,
+    fieldname: field.fieldname,
+    code: w.code,
+  }
+}
+
+/** Frappe doctypes of the records the portal lists itself (stations, dealers…), which workflow Link fields point to. */
+export const RECORD_DOCTYPES = {
+  station: "Galana Station",
+  dealer: "Galana Dealer",
+  product: "Item",
+  customer: "Customer",
+} as const
 
 export type LinkOption = { value: string; label: string }
 /** Options for Link fields in workflow forms, keyed by the Frappe doctype the field links to. */
@@ -41,9 +90,9 @@ export async function getWorkflowLinkOptions(): Promise<LinkOptions> {
     getGalanaCustomers().catch(() => []),
   ])
   return {
-    "Galana Dealer": dealers.map((d) => ({ value: d.id, label: d.name })),
-    "Galana Station": stations.map((s) => ({ value: s.id, label: `${s.name} (${s.code})${s.status !== "ACTIVE" ? ` · ${s.status.toLowerCase()}` : ""}` })),
-    Item: products.map((p) => ({ value: p.id, label: p.name })),
-    Customer: customers.map((c) => ({ value: c, label: c })),
+    [RECORD_DOCTYPES.dealer]: dealers.map((d) => ({ value: d.id, label: d.name })),
+    [RECORD_DOCTYPES.station]: stations.map((s) => ({ value: s.id, label: `${s.name} (${s.code})${s.status !== "ACTIVE" ? ` · ${s.status.toLowerCase()}` : ""}` })),
+    [RECORD_DOCTYPES.product]: products.map((p) => ({ value: p.id, label: p.name })),
+    [RECORD_DOCTYPES.customer]: customers.map((c) => ({ value: c, label: c })),
   }
 }

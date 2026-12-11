@@ -962,6 +962,8 @@ export type WorkflowField = {
   suggestions?: string[] | null
   /** Readable labels for Select codes. */
   optionLabels?: Record<string, string> | null
+  /** Link fields with Frappe link_filters: the records they may point to (null/absent = any record). */
+  allowedValues?: string[] | null
   fields?: WorkflowField[]
 }
 
@@ -985,6 +987,8 @@ export type WorkflowDefinition = {
   label: string
   description: string
   doctype: string
+  /** Portal section listing this workflow's requests (Workflow field "Portal Area"); null = Tasks only. */
+  portalArea: string | null
   lanes: string[]
   states: WorkflowStateInfo[]
   transitions: { state: string; action: string; nextState: string; byOMC: boolean; system: boolean; commentRequired: boolean }[]
@@ -1027,9 +1031,9 @@ export type WorkflowRequestDetail = WorkflowStateInfo & WorkflowDue & {
   createdAt: string
   updatedAt: string
   data: Record<string, unknown>
-  fields: Record<string, { label: string; fieldtype: string; options: string | null }>
+  fields: Record<string, { label: string; fieldtype: string; options: string | null; optionLabels?: Record<string, string> | null }>
   /** Column labels and types of the request's child tables. */
-  tables: Record<string, { fieldname: string; label: string; fieldtype: string }[]>
+  tables: Record<string, { fieldname: string; label: string; fieldtype: string; optionLabels?: Record<string, string> | null }[]>
   actions: WorkflowAction[]
   timeline: WorkflowTimelineEntry[]
 }

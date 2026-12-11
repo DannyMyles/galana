@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
-import { hasPermission } from "@/lib/rbac/roles"
 import { parseCsv } from "@/lib/export/csv"
 import { createEpraPriceSchema, type CreateEpraPriceInput } from "@/lib/validations/epra-price"
 import { addEpraPrice, createWorkflowRequest, listFuelProducts } from "@/lib/integrations/fuel-card-partner"
@@ -10,12 +9,12 @@ import { getWorkflowForDoctype, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
 
 class ActionError extends Error {}
 
+/** Whoever may start Frappe's EPRA Prices Update workflow (its start roles) may submit prices. */
 async function requireEpraManager() {
   const session = await auth()
-  if (!session?.user || !hasPermission(session.user.roles, "epra-prices:manage")) {
-    throw new ActionError("You do not have permission to update EPRA prices.")
-  }
-  if (!session.user.email) throw new ActionError("Your session has no email address, so the change cannot be recorded.")
+  if (!session?.user?.email) throw new ActionError("Please sign in again.")
+  const workflow = await getWorkflowForDoctype(session.user.email, WORKFLOW_DOCTYPES.epraUpdate)
+  if (!workflow?.canCreate) throw new ActionError("You do not have permission to update EPRA prices.")
   return session.user
 }
 

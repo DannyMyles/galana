@@ -22,7 +22,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title="Audit Log" description="Read-only, immutable record of every action: who, what, when, from where, and the before/after values." />
+      <PageHeader title="Audit Log" />
       <AdministrationSubNav />
       <AuditLogTable rows={rows} totalRows={totalRows} pageSize={pageSize} entityTypes={entityTypes} />
     </div>

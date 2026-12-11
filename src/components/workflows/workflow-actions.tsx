@@ -4,7 +4,9 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ChevronDownIcon } from "@/components/icons"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -17,7 +19,6 @@ import type { LinkOptions } from "@/lib/data/workflows"
 // The ERP says which actions send a request back or stop it (red) and which move it forward (blue).
 const isNegative = (a: WorkflowAction) => a.direction === "back"
 const POSITIVE_CLASS = "bg-[#1226AA] text-white hover:bg-[#0E1F8C]"
-const NEGATIVE_CLASS = "border-[#EB2239]/40 text-[#D01A2F] hover:bg-[#EB2239]/[0.06] hover:text-[#D01A2F]"
 
 function ActionDialog({ code, id, action, data, links, onClose }: { code: WorkflowCode; id: string; action: WorkflowAction; data: Record<string, unknown>; links: LinkOptions; onClose: () => void }) {
   const router = useRouter()
@@ -67,7 +68,6 @@ function ActionDialog({ code, id, action, data, links, onClose }: { code: Workfl
       <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{action.action}</DialogTitle>
-          <DialogDescription>Moves the request to “{action.nextState}”. Your name, the time and any reason are recorded on its timeline.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           {action.inputs.length > 0 && <WorkflowFields fields={action.inputs} values={values} onChange={setValues} links={links} />}
@@ -106,24 +106,43 @@ function ActionDialog({ code, id, action, data, links, onClose }: { code: Workfl
   )
 }
 
+/**
+ * The request's "Actions" button, as on a Frappe form with a workflow: the steps this user can take now.
+ * Moving forward first; sending back or stopping in red below. A step that is not possible yet stays
+ * listed (greyed) with the reason, so it is clear what is missing.
+ */
 export function WorkflowActions({ code, id, actions, data, links }: { code: WorkflowCode; id: string; actions: WorkflowAction[]; data: Record<string, unknown>; links: LinkOptions }) {
   const [open, setOpen] = useState<WorkflowAction | null>(null)
+  const forward = actions.filter((a) => !isNegative(a))
+  const back = actions.filter(isNegative)
+  const item = (a: WorkflowAction) => (
+    <DropdownMenuItem
+      key={a.action}
+      variant={isNegative(a) ? "destructive" : "default"}
+      disabled={Boolean(a.blockedReason)}
+      onClick={() => setOpen(a)}
+      className="flex-col items-start gap-0.5 py-2"
+    >
+      <span className="text-sm font-medium">{a.action}</span>
+      <span className="text-xs text-muted-foreground">{a.blockedReason ?? `Moves to ${a.nextState}`}</span>
+    </DropdownMenuItem>
+  )
   return (
-    <div className="flex flex-wrap gap-2">
-      {actions.map((a) => (
-        <Button
-          key={a.action}
-          variant={isNegative(a) ? "outline" : "default"}
-          className={isNegative(a) ? NEGATIVE_CLASS : POSITIVE_CLASS}
-          disabled={Boolean(a.blockedReason)}
-          title={a.blockedReason ?? undefined}
-          onClick={() => setOpen(a)}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#1226AA] px-4 text-sm font-medium text-white shadow-sm outline-none transition-colors hover:bg-[#0E1F8C] focus-visible:ring-[3px] focus-visible:ring-[#1226AA]/40"
+          data-testid="workflow-actions"
         >
-          {a.action}
-        </Button>
-      ))}
-      {actions.some((a) => a.blockedReason) && <p className="w-full text-xs text-[#6A6C8C]">{actions.find((a) => a.blockedReason)?.blockedReason}</p>}
+          Actions <ChevronDownIcon className="size-4 opacity-80" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          <DropdownMenuGroup>{forward.map(item)}</DropdownMenuGroup>
+          {forward.length > 0 && back.length > 0 && <DropdownMenuSeparator />}
+          {back.length > 0 && <DropdownMenuGroup>{back.map(item)}</DropdownMenuGroup>}
+        </DropdownMenuContent>
+      </DropdownMenu>
       {open && <ActionDialog code={code} id={id} action={open} data={data} links={links} onClose={() => setOpen(null)} />}
-    </div>
+    </>
   )
 }
