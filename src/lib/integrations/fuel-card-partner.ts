@@ -339,7 +339,8 @@ export async function getGalanaCustomers(): Promise<string[]> {
 // ── Galana portal: stations, POS devices, dealers, approved software ─────────
 // Every write takes `actor`: the Galana user who made the change, recorded in Activity Log.
 
-export type StationStatusCode = "ACTIVE" | "SUSPENDED" | "DEACTIVATED"
+/** ONBOARDING: approved through Station Creation, live once its POS is handed over (POS Creation). */
+export type StationStatusCode = "ONBOARDING" | "ACTIVE" | "SUSPENDED" | "DEACTIVATED"
 export type PosDeviceStatusCode = "ACTIVE" | "INACTIVE" | "DECOMMISSIONED"
 
 export type PortalStation = {
@@ -508,6 +509,9 @@ export function writePortalAudit(input: {
 export type EpraPriceRow = {
   id: string
   productId: string
+  /** Region, or the ERP's national label for a price that applies everywhere. */
+  region: string | null
+  priceUpdate: string | null
   product: { id: string; name: string }
   pricePerLitre: number
   currency: string
@@ -520,9 +524,12 @@ export function listEpraPriceHistory() {
   return get<EpraPriceRow[]>("epra_price_history", {})
 }
 
-/** Sets a new price from the given date. The previous price for the product closes the day before. */
+/**
+ * Raises an EPRA Prices Update (national price) for the OMC Approver. The price applies once
+ * approved, or automatically 24 hours after submission.
+ */
 export function addEpraPrice(actor: string, product: string, price: number, effectiveFrom: string) {
-  return post<EpraPriceRow[]>("add_epra_price", { actor, product, price, effective_from: effectiveFrom })
+  return post<WorkflowRequestDetail>("add_epra_price", { actor, product, price, effective_from: effectiveFrom })
 }
 
 export type RecordAuditEntry = {
@@ -770,7 +777,11 @@ export function getPortalReport(actor: string, fromDate: string, toDate: string)
 
 // ── Galana portal: wallet top-up requests (maker-checker; approval credits the fuel wallet) ──
 
-export type TopUpStatus = "Pending Approval" | "Approved" | "Rejected"
+/**
+ * OMC Wallet Deposit workflow: Approve sends the SOA to JPL AP ("Awaiting JPL Confirmation");
+ * the wallet is credited only when AP confirms the match ("Approved").
+ */
+export type TopUpStatus = "Pending OMC Review" | "Pending Approval" | "Returned" | "Awaiting JPL Confirmation" | "Approved" | "Rejected"
 export type TopUpRow = {
   id: string
   customer: string
@@ -785,6 +796,11 @@ export type TopUpRow = {
   decidedAt: string | null
   checkerComment: string | null
   walletCredited: boolean
+  jplDeposit: string | null
+  proofOfPayment: string | null
+  soaSentOn: string | null
+  confirmedBy: string | null
+  confirmedOn: string | null
 }
 
 export function listTopUps(actor: string, status?: TopUpStatus) {
@@ -921,4 +937,275 @@ export function listCreditNotes(params: { fromDate?: string; toDate?: string; pa
 /** One credit note line, by `<settlement id>:<UNDER_CANOPY|CONTRACTUAL>`. */
 export function getCreditNote(creditNoteId: string) {
   return get<CreditNoteLine & { vehicle: string | null; litres: number }>("credit_note", { credit_note_id: creditNoteId })
+}
+
+
+// ── Galana portal: OMC Portal Workflows (jpl_fuel_card/api/partner/portal_workflows.py) ──
+// Each call runs in Frappe as `actor`, so Frappe's workflow rules decide what the user may do.
+
+/** A workflow's Portal Code. Workflows are Frappe Workflow records; the portal learns them from the catalog. */
+export type WorkflowCode = string
+
+export type WorkflowField = {
+  fieldname: string
+  label: string
+  fieldtype: string
+  options: string | null
+  required: boolean
+  description: string | null
+  /** Frappe depends_on / mandatory_depends_on, e.g. "eval:doc.ownership_type!='COCO'". */
+  dependsOn: string | null
+  mandatoryDependsOn: string | null
+  /** Form section the field sits in on the doctype. */
+  section?: string | null
+  /** Existing values to suggest (categorical fields such as region). */
+  suggestions?: string[] | null
+  /** Readable labels for Select codes. */
+  optionLabels?: Record<string, string> | null
+  /** Link fields with Frappe link_filters: the records they may point to (null/absent = any record). */
+  allowedValues?: string[] | null
+  fields?: WorkflowField[]
+}
+
+export type WorkflowStateInfo = {
+  state: string
+  lane: string | null
+  terminal: boolean
+  style: string
+  note: string | null
+  /** Whose move it is: the OMC (in this portal), JPL (in the JPL ERP), or either. null when finished. */
+  waitingOn: "OMC" | "JPL" | "OMC or JPL" | null
+  /** A side path such as Returned or Escalated (reached only by a send-back). */
+  branch: boolean
+}
+
+/** When the current state's automatic action is due, if it has one. */
+export type WorkflowDue = { dueAt: string | null; dueAction: string | null }
+
+export type WorkflowDefinition = {
+  code: WorkflowCode
+  label: string
+  description: string
+  doctype: string
+  /** Portal section listing this workflow's requests (Workflow field "Portal Area"); null = Tasks only. */
+  portalArea: string | null
+  lanes: string[]
+  states: WorkflowStateInfo[]
+  transitions: { state: string; action: string; nextState: string; byOMC: boolean; system: boolean; commentRequired: boolean }[]
+  canCreate: boolean
+  createFields: WorkflowField[]
+}
+
+export type WorkflowRequestRow = WorkflowStateInfo & WorkflowDue & {
+  id: string
+  code: WorkflowCode
+  workflow: string
+  title: string
+  canAct: boolean
+  startedBy: string
+  startedByName: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type WorkflowAction = {
+  action: string
+  nextState: string
+  inputs: WorkflowField[]
+  commentRequired: boolean
+  otp: boolean
+  blockedReason: string | null
+  /** "back": sends the request back or stops it; "forward": moves it on. */
+  direction: "forward" | "back"
+}
+
+export type WorkflowTimelineEntry = { type: string; text: string; by: string; byName: string; at: string }
+
+export type WorkflowRequestDetail = WorkflowStateInfo & WorkflowDue & {
+  id: string
+  code: WorkflowCode
+  workflow: string
+  title: string
+  startedBy: string
+  startedByName: string
+  createdAt: string
+  updatedAt: string
+  data: Record<string, unknown>
+  fields: Record<string, { label: string; fieldtype: string; options: string | null; optionLabels?: Record<string, string> | null }>
+  /** Column labels and types of the request's child tables. */
+  tables: Record<string, { fieldname: string; label: string; fieldtype: string; optionLabels?: Record<string, string> | null }[]>
+  actions: WorkflowAction[]
+  timeline: WorkflowTimelineEntry[]
+}
+
+export type WorkflowNotification = {
+  id: string
+  title: string
+  body: string
+  code: WorkflowCode | null
+  requestId: string | null
+  read: boolean
+  createdAt: string
+}
+
+export function getWorkflowCatalog(actor: string) {
+  return get<WorkflowDefinition[]>("workflow_catalog", { actor })
+}
+
+export function listWorkflowRequests(actor: string, params: { code?: WorkflowCode; scope?: "tasks" | "mine" | "all"; status?: "open" | "closed"; search?: string } = {}) {
+  return get<{ rows: WorkflowRequestRow[] }>("workflow_requests", { actor, ...params }).then((r) => r.rows)
+}
+
+export function getWorkflowRequest(actor: string, code: WorkflowCode, requestId: string) {
+  return get<WorkflowRequestDetail>("workflow_request", { actor, code, request_id: requestId })
+}
+
+export function getWorkflowTaskCounts(actor: string) {
+  return get<{ total: number; byCode: Partial<Record<WorkflowCode, number>> }>("workflow_task_counts", { actor })
+}
+
+export function createWorkflowRequest(actor: string, code: WorkflowCode, data: Record<string, unknown>, submit = true) {
+  return post<WorkflowRequestDetail>("workflow_create", { actor, code, data, submit })
+}
+
+export function applyWorkflowAction(
+  actor: string,
+  code: WorkflowCode,
+  requestId: string,
+  action: string,
+  input: { comment?: string; data?: Record<string, unknown>; otp?: string } = {},
+) {
+  return post<WorkflowRequestDetail>("workflow_action", { actor, code, request_id: requestId, action, ...input })
+}
+
+export function requestWorkflowOtp(actor: string, code: WorkflowCode, requestId: string, action: string) {
+  return post<{ sentTo: string; sms: boolean; expiresInMinutes: number; testCode?: string }>("workflow_request_otp", {
+    actor, code, request_id: requestId, action,
+  })
+}
+
+export function listWorkflowNotifications(actor: string) {
+  return get<{ unread: number; rows: WorkflowNotification[] }>("workflow_notifications", { actor })
+}
+
+export function markWorkflowNotificationsRead(actor: string, notificationId?: string) {
+  return post<{ ok: boolean }>("workflow_notifications_read", { actor, notification_id: notificationId })
+}
+
+
+/**
+ * Uploads a file to Frappe as a private file and returns its URL for an Attach field. Frappe attaches
+ * it to the request when the request is saved, so the people who can open the request can open it.
+ */
+export async function uploadPrivateFile(file: Blob, filename: string): Promise<{ fileUrl: string; fileName: string }> {
+  const form = new FormData()
+  form.append("file", file, filename)
+  form.append("is_private", "1")
+  const res = await fetch(`${baseUrl()}/api/method/upload_file`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await getAccessToken()}` },
+    body: form,
+    cache: "no-store",
+  })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body.message?.file_url) {
+    throw new FuelCardPartnerError(frappeErrorMessage(body) ?? "The file could not be uploaded", res.status || 502)
+  }
+  return { fileUrl: body.message.file_url, fileName: body.message.file_name ?? filename }
+}
+
+// ── OMC Portal part 2: station fueling (Frappe jpl_fuel_card: omc_workflows/fueling.py) ─────────────
+
+export interface FuelingRow {
+  name: string
+  workflow_state: string
+  station: string
+  station_name: string | null
+  vehicle_number: string | null
+  fuel_type: string | null
+  customer: string | null
+  customer_kind: "Retail" | "Commercial" | null
+  dispensed_amount: number | null
+  dispensed_volume: number | null
+  unit_price: number | null
+  agreed_amount: number | null
+  fms_reference: string | null
+  etims_reference: string | null
+  /** Private file URL of the scanned ETR copy, when the attendant attached one. */
+  etr_copy: string | null
+  started_on: string | null
+  completed_on: string | null
+  attendant: string | null
+  ticket: string | null
+}
+
+export interface StatementLine {
+  date: string | null
+  type: "Top-up" | "Fueling"
+  reference: string
+  document: string
+  description: string
+  credit: number
+  debit: number
+  balance: number
+}
+
+export interface OmcStatement {
+  opening: number
+  closing: number
+  credits: number
+  debits: number
+  lines: StatementLine[]
+}
+
+export interface FuelCardStatus {
+  offline: boolean
+  since: string | null
+  reason: string | null
+}
+
+export function listFuelings(actor: string, params: { station?: string; status?: "open" | "completed"; fromDate?: string; toDate?: string } = {}) {
+  return get<{ rows: FuelingRow[] }>("fuelings", {
+    actor, station: params.station, status: params.status, from_date: params.fromDate, to_date: params.toDate,
+  }).then((r) => r.rows)
+}
+
+export function getFuelingReceipt(actor: string, fueling: string) {
+  return get<FuelingRow>("fueling_receipt", { actor, fueling })
+}
+
+export function getOmcStatement(actor: string, params: { fromDate?: string; toDate?: string } = {}) {
+  return get<OmcStatement>("omc_statement", { actor, from_date: params.fromDate, to_date: params.toDate })
+}
+
+export function getFuelCardStatus() {
+  return get<FuelCardStatus>("fuel_card_status", {})
+}
+
+// ── POS Creation: station users confirm training attendance (jpl_fuel_card/api/partner/v1.py pos_training_*) ──
+// Public page /attend/[id]: the attendance QR code carries the room token `t`; an SMS link has none, so a code is needed.
+
+export type TrainingAttendance = {
+  request: string
+  open: boolean
+  station?: string
+  pos?: string
+  total?: number
+  confirmed?: number
+  /** The link carries the QR code's room token: the phone number alone confirms. */
+  qr?: boolean
+}
+
+export type TrainingAttendanceConfirmed = TrainingAttendance & {
+  attendee: string
+  confirmedVia: "QR" | "OTP"
+  confirmedOn: string
+}
+
+export function getTrainingAttendance(requestId: string, token?: string) {
+  return get<TrainingAttendance>("pos_training_attendance", { request: requestId, token })
+}
+
+export function confirmTrainingAttendance(requestId: string, input: { token?: string; phone: string; otp?: string }) {
+  return post<TrainingAttendanceConfirmed>("pos_training_attend", { request: requestId, ...input })
 }

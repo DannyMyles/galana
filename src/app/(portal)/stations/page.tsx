@@ -1,19 +1,14 @@
+import Link from "next/link"
 import { PageHeader } from "@/components/shared/page-header"
-import { BulkUploadDialog } from "@/components/shared/bulk-upload-dialog"
 import { StationsSubNav } from "@/components/stations/stations-subnav"
 import { StationsFilters } from "@/components/stations/stations-filters"
 import { StationsTable } from "@/components/stations/stations-table"
-import { StationFormDialog } from "@/components/stations/station-form-dialog"
 import { getStations, getDealersForSelect, getFuelProductsForSelect } from "@/lib/data/stations"
 import { stationFiltersSchema } from "@/lib/validations/station"
 import { requirePermission } from "@/lib/rbac/guard"
 import { hasPermission } from "@/lib/rbac/roles"
-import { bulkUploadStations } from "@/app/(portal)/stations/actions"
 import { AddButton } from "@/components/shared/add-button"
-
-const TEMPLATE = `name,code,region,county,address,latitude,longitude,contactName,contactPhone,contactEmail,dealer,products
-Galana Karen,KR002,Nairobi,Nairobi,Ngong Road,-1.3,36.7,Jane Doe,+254700000001,karen@example.com,Galana Westlands Dealer Ltd,Premium Motor Spirit Local Lot Costed (Litre);Automotive Gasoil Local Lot Costed (Litre)
-`
+import { RECORD_DOCTYPES, startForRecord, startHref, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
 
 export default async function StationsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requirePermission(["stations:monitor", "stations:manage"])
@@ -22,30 +17,23 @@ export default async function StationsPage({ searchParams }: { searchParams: Pro
 
   const [{ rows, totalRows, pageSize, regions }, dealers, products] = await Promise.all([getStations(filters), getDealersForSelect(), getFuelProductsForSelect()])
   const canManage = hasPermission(user.roles, "stations:manage")
+  // New stations and deactivations are Frappe workflows: their start roles decide who gets the buttons, and the
+  // deactivation's Station link filter (in Frappe) decides which stations can be deactivated.
+  const [addHref, deactivate] = await Promise.all([
+    startHref(user.email as string, WORKFLOW_DOCTYPES.stationCreation),
+    startForRecord(user.email as string, WORKFLOW_DOCTYPES.stationDeactivation, RECORD_DOCTYPES.station),
+  ])
+  const deactivateHrefs = Object.fromEntries(rows.filter((r) => deactivate?.allows(r.id)).map((r) => [r.id, deactivate!.href(r.id)]))
 
   return (
     <div>
       <PageHeader
         title="Stations"
-        description="Station master data and product availability."
-        actions={
-          canManage ? (
-            <>
-              <BulkUploadDialog
-                title="Bulk upload stations"
-                description="Upload a spreadsheet to onboard many stations at once. A dealer name that doesn't exist yet is created automatically. Valid rows are created; invalid rows are reported with their line number."
-                templateName="stations-template.csv"
-                template={TEMPLATE}
-                onUpload={bulkUploadStations}
-              />
-              <StationFormDialog dealers={dealers} products={products} trigger={<AddButton label="Add station" />} />
-            </>
-          ) : undefined
-        }
+        actions={addHref ? <AddButton showLabel label="Add station" render={<Link href={addHref} />} nativeButton={false} /> : undefined}
       />
       <StationsSubNav />
       <StationsFilters regions={regions} />
-      <StationsTable rows={rows} totalRows={totalRows} pageSize={pageSize} dealers={dealers} products={products} canManage={canManage} />
+      <StationsTable rows={rows} totalRows={totalRows} pageSize={pageSize} dealers={dealers} products={products} canManage={canManage} deactivateHrefs={deactivateHrefs} />
     </div>
   )
 }

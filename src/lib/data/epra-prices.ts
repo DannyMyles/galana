@@ -8,6 +8,8 @@ export async function getEpraPrices() {
     rows.map((r) => ({
       id: r.id,
       productId: r.productId,
+      region: r.region ?? "",
+      priceUpdate: r.priceUpdate,
       product: r.product,
       pricePerLitre: r.pricePerLitre,
       currency: r.currency,

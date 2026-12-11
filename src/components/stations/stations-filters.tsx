@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { stationStatusValues } from "@/lib/validations/station"
+import { humanize } from "@/lib/utils"
 
 export function StationsFilters({ regions }: { regions: string[] }) {
   const router = useRouter()
@@ -66,12 +67,12 @@ export function StationsFilters({ regions }: { regions: string[] }) {
         onValueChange={(value) => updateParam("status", value)}
       >
         <SelectTrigger className="w-full sm:w-44">
-          <SelectValue placeholder="All Statuses" />
+          <SelectValue placeholder="All Statuses">{(s: string | null) => (s ? humanize(s) : "All Statuses")}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {stationStatusValues.map((status) => (
             <SelectItem key={status} value={status}>
-              {status[0] + status.slice(1).toLowerCase()}
+              {humanize(status)}
             </SelectItem>
           ))}
         </SelectContent>

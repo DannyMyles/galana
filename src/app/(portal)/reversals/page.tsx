@@ -24,7 +24,7 @@ export default async function ReversalsPage() {
 
   return (
     <div>
-      <PageHeader title="Reversals" description="Requests to reverse a completed fuelling, raised by a maker and decided by a checker. An approved reversal gives the fuelling amount back to Jaguar's fuel wallet." />
+      <PageHeader title="Reversals" />
       {isMaker && <div className="mb-6"><ReversalRequestForm /></div>}
       <div className="rounded-xl border border-[#E4E7F2] bg-white p-4">
         <MiniTable<ReversalRow>

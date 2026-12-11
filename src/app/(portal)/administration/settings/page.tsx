@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   const fullAccess = hasPermission(user.roles, "settings:manage")
   return (
     <div>
-      <PageHeader title="Settings" description="Business rules that drive limits, discounts and reconciliation. Every change is audited with old and new values." />
+      <PageHeader title="Settings" />
       <AdministrationSubNav />
       <SettingsForm initial={settings} fullAccess={fullAccess} />
     </div>

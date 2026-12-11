@@ -12,7 +12,7 @@ export async function EntityAudit({ entityType, entityId }: { entityType: string
   if (!session?.user || !hasPermission(session.user.roles, "audit-log:view")) return null
   const logs = await listRecordAudit(entityId, 10).catch(() => [])
   return (
-    <DetailSection title="Audit history" description="Immutable record of changes to this item">
+    <DetailSection title="Audit history">
       <MiniTable
         rows={logs}
         empty="No audit entries recorded for this item."

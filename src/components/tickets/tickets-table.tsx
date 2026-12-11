@@ -1,5 +1,6 @@
 "use client"
 
+import { humanize } from "@/lib/utils"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { useState } from "react"
 import { Search } from "@/components/icons"
@@ -92,12 +93,12 @@ export function TicketsTable({
           onValueChange={(value) => updateParam("status", value)}
         >
           <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="All Statuses" />
+            <SelectValue placeholder="All Statuses">{(s: string | null) => (s ? humanize(s) : "All Statuses")}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {STATUSES.map((status) => (
               <SelectItem key={status} value={status}>
-                {status[0] + status.slice(1).toLowerCase().replace(/_/g, " ")}
+                {humanize(status)}
               </SelectItem>
             ))}
           </SelectContent>

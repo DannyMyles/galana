@@ -4,29 +4,33 @@ import { AddEpraPriceDialog } from "@/components/stations/add-epra-price-dialog"
 import { BulkUploadDialog } from "@/components/shared/bulk-upload-dialog"
 import { bulkUploadEpraPrices } from "@/app/(portal)/stations/epra-prices/actions"
 import { requirePermission } from "@/lib/rbac/guard"
-import { hasPermission } from "@/lib/rbac/roles"
 import { EpraPricesTable } from "@/components/stations/epra-prices-table"
 import { getEpraPrices } from "@/lib/data/epra-prices"
 import { getFuelProductsForSelect } from "@/lib/data/stations"
+import { getWorkflowForDoctype, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
 
 export default async function EpraPricesPage() {
   const user = await requirePermission(["stations:monitor", "epra-prices:manage"])
-  const canManage = hasPermission(user.roles, "epra-prices:manage")
-  const [prices, products] = await Promise.all([getEpraPrices(), getFuelProductsForSelect()])
+  const [prices, products, epraWorkflow] = await Promise.all([
+    getEpraPrices(),
+    getFuelProductsForSelect(),
+    getWorkflowForDoctype(user.email as string, WORKFLOW_DOCTYPES.epraUpdate),
+  ])
+  // Sample rows from the real product list; a blank region means a national price.
+  const template = ["region,product,price,effectiveFrom", ...products.slice(0, 2).map((p) => `,${p.name},,`)].join("\n") + "\n"
 
   return (
     <div>
       <PageHeader
         title="EPRA Prices"
-        description="Current and historical pump prices used for transaction pricing"
         actions={
-          canManage ? (
+          // Submitting prices starts Frappe's EPRA Prices Update: its start roles decide who sees these.
+          epraWorkflow?.canCreate ? (
             <>
               <BulkUploadDialog
                 title="Bulk upload EPRA prices"
-                description="Upload the latest pump prices. Each row closes the product's current price and starts the new one on its effective date, so price history is preserved."
                 templateName="epra-prices-template.csv"
-                template={"product,price,effectiveFrom\nPMS,195.50,2026-10-15\nAGO,180.50,2026-10-15\n"}
+                template={template}
                 onUpload={bulkUploadEpraPrices}
               />
               <AddEpraPriceDialog products={products} />
@@ -35,7 +39,7 @@ export default async function EpraPricesPage() {
         }
       />
       <StationsSubNav />
-      <EpraPricesTable prices={prices} />
+      <EpraPricesTable prices={prices} workflowCode={epraWorkflow?.code ?? null} />
     </div>
   )
 }

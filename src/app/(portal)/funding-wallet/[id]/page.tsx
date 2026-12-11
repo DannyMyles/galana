@@ -1,49 +1,12 @@
-import { DetailPage, DetailSection, DetailFields } from "@/components/shared/detail"
-import { StatusBadge, type PortalStatus } from "@/components/shared/status-badge"
-import { MoneyDisplay } from "@/components/shared/money-display"
+import { notFound, redirect } from "next/navigation"
 import { requirePermission } from "@/lib/rbac/guard"
-import { listTopUps } from "@/lib/integrations/fuel-card-partner"
-import { auth } from "@/auth"
-import { notFound } from "next/navigation"
-import { Ticket } from "@/components/icons"
-import { toPlain } from "@/lib/serialize"
+import { getWorkflowForDoctype, WORKFLOW_DOCTYPES } from "@/lib/data/workflows"
 
-const STATUS: Record<string, PortalStatus> = { "Pending Approval": "PENDING_APPROVAL", Approved: "APPROVED", Rejected: "REJECTED" }
-
+/** A top-up is a wallet-deposit workflow request; its page shows the JPL confirmation, timeline and actions. */
 export default async function TopUpDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission(["wallet:view"])
-  const session = await auth()
+  const user = await requirePermission(["wallet:view"])
   const { id } = await params
-  const all = toPlain(await listTopUps(session!.user!.email as string))
-  const r = all.find((x) => x.id === id)
-  if (!r) notFound()
-  return (
-    <DetailPage
-      backHref="/funding-wallet"
-      backLabel="Funding wallet"
-      icon={Ticket}
-      title={r.reference}
-      subtitle={`${r.customer} · requested by ${r.requestedBy}`}
-      badge={<StatusBadge status={STATUS[r.status]} />}
-      main={
-        <DetailSection title="Decision">
-          <DetailFields columns={1} items={[
-            { label: "Decided by", value: r.decidedBy ?? "Not decided yet" },
-            { label: "Decided at", value: r.decidedAt ? r.decidedAt.slice(0, 16) : "—" },
-            { label: "Checker comment", value: r.checkerComment ?? "—" },
-            { label: "Credited to wallet", value: r.walletCredited ? "Yes" : "No" },
-          ]} />
-        </DetailSection>
-      }
-      aside={
-        <DetailSection title="Request">
-          <DetailFields columns={1} items={[
-            { label: "Amount", value: <MoneyDisplay amount={r.amount} /> },
-            { label: "Funding account", value: r.fundingAccount },
-            { label: "Remarks", value: r.remarks ?? "—" },
-          ]} />
-        </DetailSection>
-      }
-    />
-  )
+  const workflow = await getWorkflowForDoctype(user.email as string, WORKFLOW_DOCTYPES.walletDeposit)
+  if (!workflow) notFound()
+  redirect(`/workflows/${workflow.code}/${encodeURIComponent(id)}`)
 }

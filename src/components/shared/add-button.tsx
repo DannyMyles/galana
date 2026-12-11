@@ -5,13 +5,25 @@ import { Plus } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { cn } from "cn"
 
-type AddButtonProps = Omit<ComponentProps<typeof Button>, "children"> & { label: string }
+type AddButtonProps = Omit<ComponentProps<typeof Button>, "children"> & {
+  label: string
+  /** Always show the label (for actions people must find, such as starting a request). */
+  showLabel?: boolean
+}
 
 /**
  * Rounded "+" button that smoothly reveals its label on hover / keyboard focus.
  * Ignores injected children so it can safely be used as a dialog/link trigger.
  */
-export function AddButton({ label, className, ...props }: AddButtonProps) {
+export function AddButton({ label, className, showLabel = false, ...props }: AddButtonProps) {
+  if (showLabel) {
+    return (
+      <Button aria-label={label} title={label} className={cn("h-10 rounded-full px-4 shadow-md shadow-[#EB2239]/30", className)} {...props}>
+        <Plus className="size-[18px] shrink-0" />
+        <span className="whitespace-nowrap">{label}</span>
+      </Button>
+    )
+  }
   return (
     <Button
       aria-label={label}

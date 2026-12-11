@@ -88,7 +88,12 @@ export function AddPosDeviceDialog({ stations }: { stations: StationOption[] }) 
                   <Select value={field.value} onValueChange={(v) => v && field.onChange(v)}>
                     <FormControl>
                       <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select station" />
+                        <SelectValue placeholder="Select station">
+                          {(id: string | null) => {
+                            const s = stations.find((x) => x.id === id)
+                            return s ? `${s.name} (${s.code})` : "Select station"
+                          }}
+                        </SelectValue>
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

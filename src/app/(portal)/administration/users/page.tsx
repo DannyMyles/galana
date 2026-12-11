@@ -20,7 +20,6 @@ export default async function UsersPage() {
     <div>
       <PageHeader
         title="Administration"
-        description="Manage portal users, roles and access."
         actions={<UserFormDialog stations={stations} trigger={<AddButton label="Add user" />} />}
       />
       <AdministrationSubNav />

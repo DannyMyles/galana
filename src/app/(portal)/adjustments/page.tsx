@@ -25,7 +25,7 @@ export default async function AdjustmentsPage() {
 
   return (
     <div>
-      <PageHeader title="Manual Adjustments" description="Wallet credits and debits, raised by a Finance Maker and decided by a Finance Checker. An approved credit adds to Jaguar's fuel wallet, and an approved debit takes from it." />
+      <PageHeader title="Manual Adjustments" />
       {isMaker && <div className="mb-6"><AdjustmentRequestForm customers={customers} /></div>}
       <div className="rounded-xl border border-[#E4E7F2] bg-white p-4">
         <MiniTable<AdjustmentRow>

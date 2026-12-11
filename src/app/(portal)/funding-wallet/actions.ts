@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
-import { createTopUp, decideTopUp } from "@/lib/integrations/fuel-card-partner"
+import { createTopUp } from "@/lib/integrations/fuel-card-partner"
 
 class ActionError extends Error {}
 
@@ -24,13 +24,3 @@ export async function requestTopUp(input: { customer: string; amount: number; fu
 }
 
 /** Finance Checker approves or rejects a request made by someone else. */
-export async function decideTopUpRequest(requestId: string, decision: "Approved" | "Rejected", comment?: string) {
-  const user = await signedIn()
-  try {
-    await decideTopUp(user.email, requestId, decision, comment)
-  } catch (error) {
-    throw new ActionError(error instanceof Error && error.message ? error.message : "Could not record the decision.")
-  }
-  revalidatePath("/funding-wallet")
-  revalidatePath("/funding-wallet/approvals")
-}

@@ -39,7 +39,7 @@ export function FuelProductSelector({
       disabled={disabled}
     >
       <SelectTrigger className="w-full">
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder}>{(id: string | null) => products.find((p) => p.id === id)?.name ?? placeholder}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {products.map((product) => (

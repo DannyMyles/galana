@@ -13,7 +13,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader title="Transactions" description="Fuelling transactions for Jaguar customers, read from the fuel card service." />
+      <PageHeader title="Transactions" />
       <TransactionsList rows={result.rows} totalRows={result.totalRows} pageSize={result.pageSize} page={page} filters={{ ...filters, status }} />
     </div>
   )

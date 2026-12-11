@@ -21,7 +21,6 @@ export default async function FuelTicketsPage({
     <div>
       <PageHeader
         title="Fuel Tickets"
-        description="Monitor ticket fulfilment across all Jaguar customers and vehicles"
       />
       <TicketsTable rows={rows} totalRows={totalRows} pageSize={pageSize} />
     </div>

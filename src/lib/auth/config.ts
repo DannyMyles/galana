@@ -19,6 +19,8 @@ export const authConfig = {
       const isOnPublic =
         request.nextUrl.pathname.startsWith("/login") ||
         request.nextUrl.pathname.startsWith("/api/auth") ||
+        // Station users confirm POS training attendance without a portal account (QR code / SMS link).
+        request.nextUrl.pathname.startsWith("/attend/") ||
         request.nextUrl.pathname === "/"
 
       if (isOnPublic) return true

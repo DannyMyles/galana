@@ -31,7 +31,7 @@ export default async function SettlementDetailPage({ params }: { params: Promise
             <DetailStat label="Gross" value={<MoneyDisplay amount={s.gross} />} />
             <DetailStat label="Net to dealer" value={<MoneyDisplay amount={s.netPayableToDealer} />} />
           </div>
-          <DetailSection title="Credit notes" description="Raised to Jaguar from this settlement. Nothing is posted.">
+          <DetailSection title="Credit notes">
             <DetailFields columns={1} items={s.creditNotes.map((cn) => ({
               label: cn.type === "UNDER_CANOPY" ? "Under-canopy" : "Jaguar contractual",
               value: (
