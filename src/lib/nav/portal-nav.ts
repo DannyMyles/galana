@@ -68,12 +68,14 @@ export const PORTAL_NAV_GROUPS: PortalNavGroup[] = [
         permission: ["transactions:view-station", "transactions:view-all", "exceptions:resolve", "exceptions:view"],
       },
       { label: "Stations", href: "/stations", icon: Fuel, permission: "stations:monitor" },
+      { label: "Station Fuelings", href: "/fuelings", icon: Fuel, permission: "fuelings:view" },
     ],
   },
   {
     label: "Finance",
     items: [
       { label: "Funding & Wallet", href: "/funding-wallet", icon: Wallet, permission: "wallet:view" },
+      { label: "Statement of Account", href: "/statement", icon: ScrollText, permission: "statement:view" },
       { label: "Settlements", href: "/settlements", icon: Landmark, permission: ["settlements:manage", "settlements:view", "reports:dealer"] },
       { label: "Credit Notes", href: "/credit-notes", icon: ReceiptText, permission: ["credit-notes:manage", "credit-notes:approve", "credit-notes:view"] },
       { label: "Adjustments", href: "/adjustments", icon: SlidersHorizontal, permission: ["adjustments:create", "adjustments:approve", "adjustments:view"] },

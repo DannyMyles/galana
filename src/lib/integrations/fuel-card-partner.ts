@@ -1109,3 +1109,99 @@ export async function uploadPrivateFile(file: Blob, filename: string): Promise<{
   }
   return { fileUrl: body.message.file_url, fileName: body.message.file_name ?? filename }
 }
+
+// ── OMC Portal part 2: station fueling (Frappe jpl_fuel_card: omc_workflows/fueling.py) ─────────────
+
+export interface FuelingRow {
+  name: string
+  workflow_state: string
+  station: string
+  station_name: string | null
+  vehicle_number: string | null
+  fuel_type: string | null
+  customer: string | null
+  customer_kind: "Retail" | "Commercial" | null
+  dispensed_amount: number | null
+  dispensed_volume: number | null
+  unit_price: number | null
+  agreed_amount: number | null
+  fms_reference: string | null
+  etims_reference: string | null
+  /** Private file URL of the scanned ETR copy, when the attendant attached one. */
+  etr_copy: string | null
+  started_on: string | null
+  completed_on: string | null
+  attendant: string | null
+  ticket: string | null
+}
+
+export interface StatementLine {
+  date: string | null
+  type: "Top-up" | "Fueling"
+  reference: string
+  document: string
+  description: string
+  credit: number
+  debit: number
+  balance: number
+}
+
+export interface OmcStatement {
+  opening: number
+  closing: number
+  credits: number
+  debits: number
+  lines: StatementLine[]
+}
+
+export interface FuelCardStatus {
+  offline: boolean
+  since: string | null
+  reason: string | null
+}
+
+export function listFuelings(actor: string, params: { station?: string; status?: "open" | "completed"; fromDate?: string; toDate?: string } = {}) {
+  return get<{ rows: FuelingRow[] }>("fuelings", {
+    actor, station: params.station, status: params.status, from_date: params.fromDate, to_date: params.toDate,
+  }).then((r) => r.rows)
+}
+
+export function getFuelingReceipt(actor: string, fueling: string) {
+  return get<FuelingRow>("fueling_receipt", { actor, fueling })
+}
+
+export function getOmcStatement(actor: string, params: { fromDate?: string; toDate?: string } = {}) {
+  return get<OmcStatement>("omc_statement", { actor, from_date: params.fromDate, to_date: params.toDate })
+}
+
+export function getFuelCardStatus() {
+  return get<FuelCardStatus>("fuel_card_status", {})
+}
+
+// ── POS Creation: station users confirm training attendance (jpl_fuel_card/api/partner/v1.py pos_training_*) ──
+// Public page /attend/[id]: the attendance QR code carries the room token `t`; an SMS link has none, so a code is needed.
+
+export type TrainingAttendance = {
+  request: string
+  open: boolean
+  station?: string
+  pos?: string
+  total?: number
+  confirmed?: number
+  /** The link carries the QR code's room token: the phone number alone confirms. */
+  qr?: boolean
+}
+
+export type TrainingAttendanceConfirmed = TrainingAttendance & {
+  attendee: string
+  confirmedVia: "QR" | "OTP"
+  confirmedOn: string
+}
+
+export function getTrainingAttendance(requestId: string, token?: string) {
+  return get<TrainingAttendance>("pos_training_attendance", { request: requestId, token })
+}
+
+export function confirmTrainingAttendance(requestId: string, input: { token?: string; phone: string; otp?: string }) {
+  return post<TrainingAttendanceConfirmed>("pos_training_attend", { request: requestId, ...input })
+}

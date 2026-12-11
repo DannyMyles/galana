@@ -3,7 +3,8 @@ import { auth } from "@/auth"
 import { PortalShell } from "@/components/layout/portal-shell"
 import type { TopbarNotification } from "@/components/layout/topbar"
 import { hasPermission } from "@/lib/rbac/roles"
-import { getWorkflowTaskCounts, listWorkflowNotifications } from "@/lib/integrations/fuel-card-partner"
+import { FuelCardOfflineBanner } from "@/components/fuelings/fuel-card-offline-banner"
+import { getFuelCardStatus, getWorkflowTaskCounts, listWorkflowNotifications } from "@/lib/integrations/fuel-card-partner"
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const session = await auth()
@@ -43,6 +44,10 @@ export default async function PortalLayout({ children }: { children: React.React
     }
   }
 
+  // Fuel card offline (wallet too low to authorise fuelings): everyone who deals with fuelings or funding sees it.
+  const fuelCard = hasPermission(roles, ["fuelings:view", "wallet:view", "statement:view"])
+    ? await getFuelCardStatus().catch(() => null)
+    : null
 
   return (
     <PortalShell
@@ -52,6 +57,7 @@ export default async function PortalLayout({ children }: { children: React.React
       notifications={notifications}
       navBadges={navBadges}
     >
+      {fuelCard && <FuelCardOfflineBanner status={fuelCard} />}
       {children}
     </PortalShell>
   )
