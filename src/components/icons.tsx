@@ -3,6 +3,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import {
   Add01Icon,
   ViewIcon,
+  ViewOffSlashIcon,
   Delete02Icon,
   Copy01Icon,
   Alert02Icon,
@@ -123,6 +124,7 @@ export const Link2 = make(Link01Icon)
 export const QrCode = make(QrCodeIcon)
 
 export const Eye = make(ViewIcon)
+export const EyeOff = make(ViewOffSlashIcon)
 export const Trash = make(Delete02Icon)
 export const Copy = make(Copy01Icon)
 export const ArrowLeft = make(ArrowLeft01Icon)

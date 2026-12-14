@@ -6,7 +6,9 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { signIn } from "next-auth/react"
 
+import Link from "next/link"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/auth/password-input"
 import {
   Form,
   FormControl,
@@ -88,12 +90,12 @@ export function LoginForm() {
             <FormItem>
               <div className="flex items-center justify-between">
                 <FormLabel className="text-white">Password</FormLabel>
-                <a href="#" className="text-xs text-white/80 underline underline-offset-2 hover:text-white">
+                <Link href="/forgot-password" className="text-xs text-white/80 underline underline-offset-2 hover:text-white">
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <FormControl>
-                <Input placeholder="Enter your password" type="password" className={INPUT} {...field} />
+                <PasswordInput placeholder="Enter your password" autoComplete="current-password" className={INPUT} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
