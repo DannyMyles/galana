@@ -152,7 +152,15 @@ export function Topbar({
             <DropdownMenuGroup>
               <DropdownMenuLabel>{userName}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => signOut({ callbackUrl: "/login" })}>
+              <DropdownMenuItem
+                onClick={async () => {
+                  // Clear the session without Auth.js's redirect (it is built from AUTH_URL / NEXTAUTH_URL, which
+                  // can point elsewhere), then go to this portal's own login page.
+                  await signOut({ redirect: false })
+                  router.replace("/login")
+                  router.refresh()
+                }}
+              >
                 <LogOut className="size-4" />
                 Sign out
               </DropdownMenuItem>

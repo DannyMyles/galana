@@ -1206,6 +1206,16 @@ export function getTrainingAttendance(requestId: string, token?: string) {
   return get<TrainingAttendance>("pos_training_attendance", { request: requestId, token })
 }
 
+/** Login page "Forgot password?": Frappe emails a reset link to the portal (same answer whether or not the email exists). */
+export function requestPasswordReset(email: string) {
+  return post<{ ok: true }>("request_password_reset", { email })
+}
+
+/** Reset page: Frappe checks the key (valid, unused, not expired) and its password policy. */
+export function resetPasswordWithKey(key: string, newPassword: string) {
+  return post<{ ok: true }>("reset_password_with_key", { key, new_password: newPassword })
+}
+
 export function confirmTrainingAttendance(requestId: string, input: { token?: string; phone: string; otp?: string }) {
   return post<TrainingAttendanceConfirmed>("pos_training_attend", { request: requestId, ...input })
 }
