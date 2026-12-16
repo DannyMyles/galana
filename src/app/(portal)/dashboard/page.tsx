@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/shared/error-state"
 import Link from "next/link"
 import { auth } from "@/auth"
 import { DashboardHeader } from "@/components/dashboard/dashboard-header"
@@ -36,7 +37,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default async function DashboardPage() {
   await requirePermission(["reports:ops", "reports:finance", "reports:jaguar", "reports:dealer"])
   const session = await auth()
-  const [d, quote] = await Promise.all([dashboardFor(session!.user!.email as string), getRandomQuote()])
+  let d: Awaited<ReturnType<typeof dashboardFor>>, quote: Awaited<ReturnType<typeof getRandomQuote>>
+  try {
+    ;[d, quote] = await Promise.all([dashboardFor(session!.user!.email as string), getRandomQuote()])
+  } catch (error) {
+    // The ERP says why (e.g. no station assigned to this dealer manager); show that, not a generic error.
+    return <ErrorState title="The dashboard is unavailable" description={error instanceof Error ? error.message : "The JPL ERP could not be reached."} />
+  }
   const firstName = (session?.user?.name ?? "there").split(" ")[0]
 
   return (

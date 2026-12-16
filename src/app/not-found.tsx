@@ -9,7 +9,7 @@ export default function NotFound() {
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
         The link may be broken or the page may have moved.
       </p>
-      <Button render={<Link href="/dashboard" />} nativeButton={false} className="mt-6">
+      <Button render={<Link href="/" />} nativeButton={false} className="mt-6">
         Back to dashboard
       </Button>
     </div>

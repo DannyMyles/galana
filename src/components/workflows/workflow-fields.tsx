@@ -83,7 +83,7 @@ function formatProblem(f: WorkflowField, v: unknown): string | null {
   const text = typeof v === "string" ? v.trim() : ""
   if (!text) return null
   if (f.options === "Email" && !EMAIL.test(text)) return `${f.label}: enter a valid email address.`
-  if ((f.options === "Phone" || f.fieldtype === "Phone") && !(PHONE.test(text) && text.replace(/\D/g, "").length >= 7 && text.replace(/\D/g, "").length <= 15)) {
+  if ((f.phone || f.options === "Phone" || f.fieldtype === "Phone") && !(PHONE.test(text) && text.replace(/\D/g, "").length >= 7 && text.replace(/\D/g, "").length <= 15)) {
     return `${f.label}: enter a valid phone number.`
   }
   return null
@@ -221,12 +221,12 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
         <>
           <Input
             id={id}
-            type={field.options === "Email" ? "email" : field.options === "Phone" ? "tel" : "text"}
-            inputMode={field.options === "Phone" ? "tel" : field.options === "Email" ? "email" : undefined}
+            type={field.options === "Email" ? "email" : (field.phone || field.options === "Phone") ? "tel" : "text"}
+            inputMode={(field.phone || field.options === "Phone") ? "tel" : field.options === "Email" ? "email" : undefined}
             value={str}
             onChange={(e) => onChange(e.target.value)}
             list={field.suggestions?.length ? `${id}-suggestions` : undefined}
-            autoComplete={field.suggestions?.length ? "off" : field.options === "Phone" ? "tel" : field.options === "Email" ? "email" : undefined}
+            autoComplete={field.suggestions?.length ? "off" : (field.phone || field.options === "Phone") ? "tel" : field.options === "Email" ? "email" : undefined}
           />
           {field.suggestions?.length ? (
             <datalist id={`${id}-suggestions`}>
