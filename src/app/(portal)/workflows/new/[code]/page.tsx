@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation"
 import { PageHeader } from "@/components/shared/page-header"
 import { StartWorkflowForm } from "@/components/workflows/start-workflow-form"
 import { requirePermission } from "@/lib/rbac/guard"
-import { getWorkflowLinkOptions } from "@/lib/data/workflows"
+import { getCreateLinks, getWorkflowLinkOptions } from "@/lib/data/workflows"
 import { getWorkflowCatalog } from "@/lib/integrations/fuel-card-partner"
 
 export const dynamic = "force-dynamic"
@@ -16,13 +16,14 @@ export default async function StartWorkflowPage({ params, searchParams }: { para
   if (!definition.canCreate) redirect("/workflows")
 
   // Prefill from the query string (e.g. ?station=SW001 from the stations list), only for fields the form has.
+  const createLinks = await getCreateLinks(user.email as string, definition.createFields)
   const raw = await searchParams
   const prefill = Object.fromEntries(definition.createFields.filter((f) => raw[f.fieldname]).map((f) => [f.fieldname, raw[f.fieldname]]))
 
   return (
     <div>
       <PageHeader title={`New ${definition.label} request`} />
-      <StartWorkflowForm definition={definition} links={links} prefill={prefill} />
+      <StartWorkflowForm definition={definition} links={links} prefill={prefill} createLinks={createLinks} />
     </div>
   )
 }

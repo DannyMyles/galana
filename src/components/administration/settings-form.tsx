@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -7,8 +8,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { PortalSettings } from "@/lib/settings"
-import { saveSettings } from "@/app/(portal)/administration/settings/actions"
+import { saveSettings as saveSettingsServer } from "@/app/(portal)/administration/settings/actions"
 import { LoadingButton } from "@/components/shared/loading-button"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const saveSettings = clientAction(saveSettingsServer)
 
 const GROUPS: { title: string; note: string; fields: { key: keyof PortalSettings; label: string; unit: string; help: string }[] }[] = [
   {

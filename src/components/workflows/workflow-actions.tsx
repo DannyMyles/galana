@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -12,9 +13,13 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { LoadingButton } from "@/components/shared/loading-button"
 import { initialValues, missingRequired, toPayload, visibleFields, WorkflowFields, type FieldValues } from "@/components/workflows/workflow-fields"
-import { sendWorkflowOtp, takeWorkflowAction } from "@/app/(portal)/workflows/actions"
+import { sendWorkflowOtp as sendWorkflowOtpServer, takeWorkflowAction as takeWorkflowActionServer } from "@/app/(portal)/workflows/actions"
 import type { WorkflowAction, WorkflowCode } from "@/lib/integrations/fuel-card-partner"
 import type { LinkOptions } from "@/lib/data/workflows"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const sendWorkflowOtp = clientAction(sendWorkflowOtpServer)
+const takeWorkflowAction = clientAction(takeWorkflowActionServer)
 
 // The ERP says which actions send a request back or stop it (red) and which move it forward (blue).
 const isNegative = (a: WorkflowAction) => a.direction === "back"

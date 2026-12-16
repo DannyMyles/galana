@@ -1,10 +1,14 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { decideReversalRequest } from "@/app/(portal)/reversals/actions"
+import { decideReversalRequest as decideReversalRequestServer } from "@/app/(portal)/reversals/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const decideReversalRequest = clientAction(decideReversalRequestServer)
 
 export function ReversalActions({ requestId }: { requestId: string }) {
   const router = useRouter()

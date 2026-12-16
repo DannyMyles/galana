@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState, type ReactElement, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -11,8 +12,11 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ROLES, ROLE_LABELS, type Role } from "@/lib/rbac/roles"
 import { userSchema } from "@/lib/validations/user"
-import { saveUser } from "@/app/(portal)/administration/users/actions"
+import { saveUser as saveUserServer } from "@/app/(portal)/administration/users/actions"
 import { LoadingButton } from "@/components/shared/loading-button"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const saveUser = clientAction(saveUserServer)
 
 export interface UserValues {
   id?: string

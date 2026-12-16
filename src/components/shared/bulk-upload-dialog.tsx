@@ -8,6 +8,8 @@ import { Download, Upload } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { LoadingButton } from "@/components/shared/loading-button"
+import { isActionResult, unwrapResult } from "@/lib/actions/client"
+import type { ActionResult } from "@/lib/actions/result"
 
 export interface BulkResult {
   created: number
@@ -26,7 +28,8 @@ export function BulkUploadDialog({
   description?: string
   templateName: string
   template: string
-  onUpload: (csv: string) => Promise<BulkResult>
+  /** A server action may return its result wrapped (ActionResult) so its error message survives production. */
+  onUpload: (csv: string) => Promise<BulkResult | ActionResult<BulkResult>>
 }) {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -46,7 +49,8 @@ export function BulkUploadDialog({
   async function submit() {
     setBusy(true)
     try {
-      const r = await onUpload(csv)
+      const raw = await onUpload(csv)
+      const r = isActionResult(raw) ? unwrapResult(raw as ActionResult<BulkResult>) : raw
       setResult(r)
       if (r.created > 0) {
         toast.success(`${r.created} row${r.created > 1 ? "s" : ""} processed.`)

@@ -1,16 +1,20 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Eye, CheckCircle2, X as Ban } from "@/components/icons"
 import type { StationStatusCode as StationStatus } from "@/lib/integrations/fuel-card-partner"
-import { setStationStatus } from "@/app/(portal)/stations/actions"
+import { setStationStatus as setStationStatusServer } from "@/app/(portal)/stations/actions"
 import { RowActions } from "@/components/shared/row-actions"
 import { EditTrigger } from "@/components/shared/icon-action-button"
 import { DataTable, actionsColumn } from "@/components/shared/data-table"
 import { StatusBadge } from "@/components/shared/status-badge"
 import { StationFormDialog } from "@/components/stations/station-form-dialog"
 import type { StationListRow } from "@/lib/data/stations"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const setStationStatus = clientAction(setStationStatusServer)
 
 // Direct status changes are limited to suspend/reactivate. Deactivation needs 45 days' notice and JPL
 // approval (Station Deactivation workflow); an onboarding station goes live when its POS is handed over.

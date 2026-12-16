@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { parseCsv } from "@/lib/export/csv"
@@ -19,7 +20,7 @@ async function requireEpraManager() {
 }
 
 /** Submits a national price to the OMC Approver (EPRA Prices Update workflow); it applies once approved. */
-export async function createEpraPrice(input: CreateEpraPriceInput) {
+async function createEpraPriceImpl(input: CreateEpraPriceInput) {
   const user = await requireEpraManager()
   const parsed = createEpraPriceSchema.safeParse(input)
   if (!parsed.success) throw new ActionError(parsed.error.issues[0]?.message ?? "Invalid price details.")
@@ -36,7 +37,7 @@ export async function createEpraPrice(input: CreateEpraPriceInput) {
  * Rows sharing an effective date become one EPRA Prices Update request (regional prices), submitted
  * to the OMC Approver. `region` is optional; blank means National.
  */
-export async function bulkUploadEpraPrices(csv: string) {
+async function bulkUploadEpraPricesImpl(csv: string) {
   const user = await requireEpraManager()
   const rows = parseCsv(csv)
   const header = (rows[0] ?? []).map((h) => h.trim())
@@ -79,4 +80,13 @@ export async function bulkUploadEpraPrices(csv: string) {
   revalidatePath("/stations/epra-prices")
   revalidatePath("/workflows")
   return { created, errors }
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function createEpraPrice(...args: Parameters<typeof createEpraPriceImpl>) {
+  return runAction(() => createEpraPriceImpl(...args))
+}
+
+export async function bulkUploadEpraPrices(...args: Parameters<typeof bulkUploadEpraPricesImpl>) {
+  return runAction(() => bulkUploadEpraPricesImpl(...args))
 }

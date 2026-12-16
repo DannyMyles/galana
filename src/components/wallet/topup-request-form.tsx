@@ -1,10 +1,14 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { requestTopUp } from "@/app/(portal)/funding-wallet/actions"
+import { requestTopUp as requestTopUpServer } from "@/app/(portal)/funding-wallet/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const requestTopUp = clientAction(requestTopUpServer)
 
 export function TopUpRequestForm({ customers }: { customers: string[] }) {
   const router = useRouter()

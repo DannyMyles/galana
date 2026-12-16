@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { createReversal, decideReversal } from "@/lib/integrations/fuel-card-partner"
@@ -12,7 +13,7 @@ async function signedIn() {
   return session.user as { email: string }
 }
 
-export async function requestReversal(input: { transaction: string; reason: string }) {
+async function requestReversalImpl(input: { transaction: string; reason: string }) {
   const user = await signedIn()
   try {
     await createReversal(user.email, input)
@@ -22,7 +23,7 @@ export async function requestReversal(input: { transaction: string; reason: stri
   revalidatePath("/reversals")
 }
 
-export async function decideReversalRequest(requestId: string, decision: "Approved" | "Rejected", comment?: string) {
+async function decideReversalRequestImpl(requestId: string, decision: "Approved" | "Rejected", comment?: string) {
   const user = await signedIn()
   try {
     await decideReversal(user.email, requestId, decision, comment)
@@ -30,4 +31,13 @@ export async function decideReversalRequest(requestId: string, decision: "Approv
     throw new ActionError(error instanceof Error && error.message ? error.message : "Could not record the decision.")
   }
   revalidatePath("/reversals")
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function requestReversal(...args: Parameters<typeof requestReversalImpl>) {
+  return runAction(() => requestReversalImpl(...args))
+}
+
+export async function decideReversalRequest(...args: Parameters<typeof decideReversalRequestImpl>) {
+  return runAction(() => decideReversalRequestImpl(...args))
 }

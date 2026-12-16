@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { writeAuditLog } from "@/lib/audit/log"
@@ -25,7 +26,7 @@ async function requirePosManager() {
   return session.user
 }
 
-export async function createPosDevice(input: CreatePosDeviceInput) {
+async function createPosDeviceImpl(input: CreatePosDeviceInput) {
   const user = await requirePosManager()
   const parsed = createPosDeviceSchema.safeParse(input)
   if (!parsed.success) {
@@ -46,7 +47,7 @@ export async function createPosDevice(input: CreatePosDeviceInput) {
   revalidatePath("/stations/pos-devices")
 }
 
-export async function setPosDeviceStatus(deviceId: string, status: PosDeviceStatusCode) {
+async function setPosDeviceStatusImpl(deviceId: string, status: PosDeviceStatusCode) {
   const user = await requirePosManager()
   const before = await getPosDeviceRecord(deviceId)
   await setStatusRecord(user.email as string, deviceId, status)
@@ -65,7 +66,7 @@ export async function setPosDeviceStatus(deviceId: string, status: PosDeviceStat
   revalidatePath("/stations/pos-devices")
 }
 
-export async function addApprovedVersion(version: string, notes?: string) {
+async function addApprovedVersionImpl(version: string, notes?: string) {
   const user = await requirePosManager()
   const v = version.trim()
   if (!v) throw new ActionError("Enter a software version.")
@@ -77,8 +78,25 @@ export async function addApprovedVersion(version: string, notes?: string) {
   revalidatePath("/stations/pos-devices")
 }
 
-export async function removeApprovedVersion(id: string) {
+async function removeApprovedVersionImpl(id: string) {
   const user = await requirePosManager()
   await removeVersionRecord(user.email as string, id)
   revalidatePath("/stations/pos-devices")
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function createPosDevice(...args: Parameters<typeof createPosDeviceImpl>) {
+  return runAction(() => createPosDeviceImpl(...args))
+}
+
+export async function setPosDeviceStatus(...args: Parameters<typeof setPosDeviceStatusImpl>) {
+  return runAction(() => setPosDeviceStatusImpl(...args))
+}
+
+export async function addApprovedVersion(...args: Parameters<typeof addApprovedVersionImpl>) {
+  return runAction(() => addApprovedVersionImpl(...args))
+}
+
+export async function removeApprovedVersion(...args: Parameters<typeof removeApprovedVersionImpl>) {
+  return runAction(() => removeApprovedVersionImpl(...args))
 }

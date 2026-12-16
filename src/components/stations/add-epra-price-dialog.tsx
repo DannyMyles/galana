@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
@@ -26,9 +27,12 @@ import {
 } from "@/components/ui/form"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { createEpraPriceSchema, type CreateEpraPriceInput } from "@/lib/validations/epra-price"
-import { createEpraPrice } from "@/app/(portal)/stations/epra-prices/actions"
+import { createEpraPrice as createEpraPriceServer } from "@/app/(portal)/stations/epra-prices/actions"
 import { LoadingButton } from "@/components/shared/loading-button"
 import { AddButton } from "@/components/shared/add-button"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const createEpraPrice = clientAction(createEpraPriceServer)
 
 interface ProductOption {
   id: string

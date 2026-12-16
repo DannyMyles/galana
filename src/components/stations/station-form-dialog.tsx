@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState, type ReactElement } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -10,8 +11,11 @@ import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { stationSchema } from "@/lib/validations/station"
-import { saveStation } from "@/app/(portal)/stations/actions"
+import { saveStation as saveStationServer } from "@/app/(portal)/stations/actions"
 import { LoadingButton } from "@/components/shared/loading-button"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const saveStation = clientAction(saveStationServer)
 
 export interface StationFormValues {
   id?: string

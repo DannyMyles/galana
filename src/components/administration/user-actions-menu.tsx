@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Eye, CheckCircle2, X as Ban, ShieldCheck } from "@/components/icons"
@@ -7,7 +8,11 @@ import { RowActions, type RowAction } from "@/components/shared/row-actions"
 import { EditTrigger } from "@/components/shared/icon-action-button"
 import { UserFormDialog, type UserValues } from "@/components/administration/user-form-dialog"
 type UserStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED"
-import { setUserStatus, resetUserPassword } from "@/app/(portal)/administration/users/actions"
+import { setUserStatus as setUserStatusServer, resetUserPassword as resetUserPasswordServer } from "@/app/(portal)/administration/users/actions"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const setUserStatus = clientAction(setUserStatusServer)
+const resetUserPassword = clientAction(resetUserPasswordServer)
 
 export function UserRowActions({ user, stations, isSelf }: { user: UserValues & { id: string }; stations: { id: string; name: string }[]; isSelf: boolean }) {
   const router = useRouter()

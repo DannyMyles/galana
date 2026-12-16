@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
@@ -26,9 +27,12 @@ import {
 } from "@/components/ui/form"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { createPosDeviceSchema, type CreatePosDeviceInput } from "@/lib/validations/pos-device"
-import { createPosDevice } from "@/app/(portal)/stations/pos-devices/actions"
+import { createPosDevice as createPosDeviceServer } from "@/app/(portal)/stations/pos-devices/actions"
 import { LoadingButton } from "@/components/shared/loading-button"
 import { AddButton } from "@/components/shared/add-button"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const createPosDevice = clientAction(createPosDeviceServer)
 
 interface StationOption {
   id: string

@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState, type ReactElement, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -8,8 +9,12 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createDealerSchema, type CreateDealerInput } from "@/lib/validations/dealer"
-import { createDealer, updateDealer } from "@/app/(portal)/stations/dealers/actions"
+import { createDealer as createDealerServer, updateDealer as updateDealerServer } from "@/app/(portal)/stations/dealers/actions"
 import { LoadingButton } from "@/components/shared/loading-button"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const createDealer = clientAction(createDealerServer)
+const updateDealer = clientAction(updateDealerServer)
 
 export interface DealerValues extends Required<{ [K in keyof CreateDealerInput]: string }> {
   id?: string
