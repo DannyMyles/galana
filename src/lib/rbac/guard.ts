@@ -6,7 +6,8 @@ import { hasPermission, type Permission, type Role } from "@/lib/rbac/roles"
 export async function requirePermission(permission: Permission | Permission[]) {
   const session = await auth()
   if (!session?.user) redirect("/login")
-  if (!hasPermission(session.user.roles, permission)) redirect("/dashboard")
+  // Back to a page this user can open (never a page that would turn them away again).
+  if (!hasPermission(session.user.roles, permission)) redirect(landingPath(session.user.roles))
   return session.user
 }
 

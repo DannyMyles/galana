@@ -49,7 +49,8 @@ export function LoginForm() {
       return
     }
 
-    router.push(searchParams.get("callbackUrl") ?? "/dashboard")
+    // "/" sends each role to its own start page.
+    router.push(searchParams.get("callbackUrl") ?? "/")
     router.refresh()
   }
 

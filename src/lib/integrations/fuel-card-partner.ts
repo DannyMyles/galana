@@ -962,6 +962,8 @@ export type WorkflowField = {
   suggestions?: string[] | null
   /** Readable labels for Select codes. */
   optionLabels?: Record<string, string> | null
+  /** A phone number field (the doctype's `phone_fields`): checked before sending, stored as +2547... by the ERP. */
+  phone?: boolean
   /** Choices set in Galana Settings (`<fieldname>_options`): shown as a list, the only values accepted. */
   choices?: string[] | null
   /** Link fields with Frappe link_filters: the records they may point to (null/absent = any record). */
@@ -1206,6 +1208,17 @@ export type TrainingAttendanceConfirmed = TrainingAttendance & {
 
 export function getTrainingAttendance(requestId: string, token?: string) {
   return get<TrainingAttendance>("pos_training_attendance", { request: requestId, token })
+}
+
+let erpTimeZone: { value: string | null; until: number } | null = null
+
+/** The ERP's time zone (System Settings), so the portal shows times as the ERP does. Cached for 10 minutes. */
+export async function getErpTimeZone(): Promise<string | null> {
+  if (erpTimeZone && erpTimeZone.until > Date.now()) return erpTimeZone.value
+  const value = await get<{ timeZone: string | null }>("display_settings", {}).then((r) => r.timeZone || null).catch(() => null)
+  // Only an answer is cached: after a failure (ERP restarting, unreachable) the next page asks again.
+  if (value) erpTimeZone = { value, until: Date.now() + 10 * 60 * 1000 }
+  return value
 }
 
 /** Login page "Forgot password?": Frappe emails a reset link to the portal (same answer whether or not the email exists). */

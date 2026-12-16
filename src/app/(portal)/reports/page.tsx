@@ -7,6 +7,7 @@ import { reportFor } from "@/lib/data/portal-reports"
 import { requirePermission } from "@/lib/rbac/guard"
 import { BarsChart, DonutChart, TrendChart } from "@/components/charts/portal-charts"
 import { CheckCircle2, AlertTriangle } from "@/components/icons"
+import { ErrorState } from "@/components/shared/error-state"
 
 function defaultRange() {
   const to = new Date()
@@ -22,7 +23,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const range = defaultRange()
   const from = raw.from || range.from
   const to = raw.to || range.to
-  const r = await reportFor(session!.user!.email as string, from, to)
+  let r: Awaited<ReturnType<typeof reportFor>>
+  try {
+    r = await reportFor(session!.user!.email as string, from, to)
+  } catch (error) {
+    // The ERP says why (e.g. no station assigned to this dealer manager); show that, not a generic error.
+    return (
+      <div>
+        <PageHeader title="Reports" />
+        <ErrorState title="Reports are unavailable" description={error instanceof Error ? error.message : "The JPL ERP could not be reached."} />
+      </div>
+    )
+  }
 
   return (
     <div>

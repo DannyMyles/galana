@@ -4,7 +4,8 @@ import { PortalShell } from "@/components/layout/portal-shell"
 import type { TopbarNotification } from "@/components/layout/topbar"
 import { hasPermission } from "@/lib/rbac/roles"
 import { FuelCardOfflineBanner } from "@/components/fuelings/fuel-card-offline-banner"
-import { getFuelCardStatus, getWorkflowCatalog, getWorkflowTaskCounts, listWorkflowNotifications } from "@/lib/integrations/fuel-card-partner"
+import { TimeZoneProvider } from "@/components/shared/time-zone"
+import { getErpTimeZone, getFuelCardStatus, getWorkflowCatalog, getWorkflowTaskCounts, listWorkflowNotifications } from "@/lib/integrations/fuel-card-partner"
 import { areaOf } from "@/lib/data/workflows"
 
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -49,8 +50,10 @@ export default async function PortalLayout({ children }: { children: React.React
   const fuelCard = hasPermission(roles, ["fuelings:view", "wallet:view", "statement:view"])
     ? await getFuelCardStatus().catch(() => null)
     : null
+  const timeZone = await getErpTimeZone()
 
   return (
+    <TimeZoneProvider value={timeZone}>
     <PortalShell
       roles={roles}
       userName={session.user.name ?? session.user.email ?? "User"}
@@ -62,5 +65,6 @@ export default async function PortalLayout({ children }: { children: React.React
       {fuelCard && <FuelCardOfflineBanner status={fuelCard} />}
       {children}
     </PortalShell>
+    </TimeZoneProvider>
   )
 }
