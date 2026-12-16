@@ -1,10 +1,14 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { requestAdjustment } from "@/app/(portal)/adjustments/actions"
+import { requestAdjustment as requestAdjustmentServer } from "@/app/(portal)/adjustments/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const requestAdjustment = clientAction(requestAdjustmentServer)
 
 export function AdjustmentRequestForm({ customers }: { customers: string[] }) {
   const router = useRouter()

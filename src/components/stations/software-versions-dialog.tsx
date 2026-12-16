@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -7,7 +8,11 @@ import { Cpu, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { addApprovedVersion, removeApprovedVersion } from "@/app/(portal)/stations/pos-devices/actions"
+import { addApprovedVersion as addApprovedVersionServer, removeApprovedVersion as removeApprovedVersionServer } from "@/app/(portal)/stations/pos-devices/actions"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const addApprovedVersion = clientAction(addApprovedVersionServer)
+const removeApprovedVersion = clientAction(removeApprovedVersionServer)
 
 export function SoftwareVersionsDialog({ versions }: { versions: { id: string; version: string }[] }) {
   const router = useRouter()

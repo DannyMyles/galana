@@ -72,6 +72,26 @@ export const RECORD_DOCTYPES = {
   customer: "Customer",
 } as const
 
+/** Which workflow creates records of a linked doctype (e.g. dealers come from Dealer Creation). */
+const CREATED_BY_WORKFLOW: Record<string, string> = {
+  [RECORD_DOCTYPES.dealer]: WORKFLOW_DOCTYPES.dealerCreation,
+  [RECORD_DOCTYPES.station]: WORKFLOW_DOCTYPES.stationCreation,
+}
+
+/** Link-field doctype → "start a request that creates one" link and label, for workflows this user may start. */
+export type CreateLinks = Record<string, { href: string; label: string }>
+
+export async function getCreateLinks(actor: string, fields: { fieldtype: string; options: string | null }[]): Promise<CreateLinks> {
+  const linked = new Set(fields.filter((f) => f.fieldtype === "Link" && f.options && CREATED_BY_WORKFLOW[f.options]).map((f) => f.options as string))
+  const catalog = linked.size ? await getWorkflowCatalog(actor).catch(() => []) : []
+  const out: CreateLinks = {}
+  for (const doctype of linked) {
+    const w = catalog.find((x) => x.doctype === CREATED_BY_WORKFLOW[doctype])
+    if (w?.canCreate) out[doctype] = { href: `/workflows/new/${w.code}`, label: `New ${w.label} request` }
+  }
+  return out
+}
+
 export type LinkOption = { value: string; label: string }
 /** Options for Link fields in workflow forms, keyed by the Frappe doctype the field links to. */
 export type LinkOptions = Record<string, LinkOption[]>

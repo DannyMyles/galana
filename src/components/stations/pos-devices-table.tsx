@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import type { ColumnDef } from "@tanstack/react-table"
 import { DataTable, actionsColumn } from "@/components/shared/data-table"
 import { StatusBadge } from "@/components/shared/status-badge"
@@ -8,8 +9,11 @@ import { useRouter } from "next/navigation"
 import { Eye, CheckCircle2, X as Ban } from "@/components/icons"
 import type { PosDeviceStatusCode as POSStatus } from "@/lib/integrations/fuel-card-partner"
 import { RowActions } from "@/components/shared/row-actions"
-import { setPosDeviceStatus } from "@/app/(portal)/stations/pos-devices/actions"
+import { setPosDeviceStatus as setPosDeviceStatusServer } from "@/app/(portal)/stations/pos-devices/actions"
 import type { PosDeviceListRow } from "@/lib/data/pos-devices"
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const setPosDeviceStatus = clientAction(setPosDeviceStatusServer)
 
 const POS_TRANSITIONS: Record<POSStatus, { label: string; next: POSStatus }[]> = {
   ACTIVE: [{ label: "Mark inactive", next: "INACTIVE" }, { label: "Decommission", next: "DECOMMISSIONED" }],

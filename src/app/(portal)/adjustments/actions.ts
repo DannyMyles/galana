@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { createAdjustment, decideAdjustment } from "@/lib/integrations/fuel-card-partner"
@@ -12,7 +13,7 @@ async function signedIn() {
   return session.user as { email: string }
 }
 
-export async function requestAdjustment(input: { customer: string; direction: "Credit" | "Debit"; amount: number; reason: string }) {
+async function requestAdjustmentImpl(input: { customer: string; direction: "Credit" | "Debit"; amount: number; reason: string }) {
   const user = await signedIn()
   try {
     await createAdjustment(user.email, input)
@@ -22,7 +23,7 @@ export async function requestAdjustment(input: { customer: string; direction: "C
   revalidatePath("/adjustments")
 }
 
-export async function decideAdjustmentRequest(requestId: string, decision: "Approved" | "Rejected", comment?: string) {
+async function decideAdjustmentRequestImpl(requestId: string, decision: "Approved" | "Rejected", comment?: string) {
   const user = await signedIn()
   try {
     await decideAdjustment(user.email, requestId, decision, comment)
@@ -30,4 +31,13 @@ export async function decideAdjustmentRequest(requestId: string, decision: "Appr
     throw new ActionError(error instanceof Error && error.message ? error.message : "Could not record the decision.")
   }
   revalidatePath("/adjustments")
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function requestAdjustment(...args: Parameters<typeof requestAdjustmentImpl>) {
+  return runAction(() => requestAdjustmentImpl(...args))
+}
+
+export async function decideAdjustmentRequest(...args: Parameters<typeof decideAdjustmentRequestImpl>) {
+  return runAction(() => decideAdjustmentRequestImpl(...args))
 }

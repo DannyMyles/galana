@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { writeAuditLog } from "@/lib/audit/log"
@@ -40,7 +41,7 @@ function toPayload(parsed: ReturnType<typeof stationSchema.parse>) {
   }
 }
 
-export async function saveStation(id: string | null, input: StationInput) {
+async function saveStationImpl(id: string | null, input: StationInput) {
   const user = await requireStationManager()
   const actor = actorOf(user)
   const parsed = stationSchema.safeParse(input)
@@ -63,7 +64,7 @@ export async function saveStation(id: string | null, input: StationInput) {
   revalidatePath("/stations")
 }
 
-export async function setStationStatus(stationId: string, status: StationStatusCode) {
+async function setStationStatusImpl(stationId: string, status: StationStatusCode) {
   const user = await requireStationManager()
   const before = await getStation(stationId)
   await setStatusRecord(actorOf(user), stationId, status)
@@ -73,7 +74,7 @@ export async function setStationStatus(stationId: string, status: StationStatusC
 
 const TEMPLATE_COLUMNS = ["name", "code", "region", "county", "address", "latitude", "longitude", "contactName", "contactPhone", "contactEmail", "dealer", "products"]
 
-export async function bulkUploadStations(csv: string) {
+async function bulkUploadStationsImpl(csv: string) {
   const user = await requireStationManager()
   const actor = actorOf(user)
   const rows = parseCsv(csv)
@@ -140,4 +141,17 @@ export async function bulkUploadStations(csv: string) {
   revalidatePath("/stations")
   if (dealersCreated) revalidatePath("/stations/dealers")
   return { created, errors }
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function saveStation(...args: Parameters<typeof saveStationImpl>) {
+  return runAction(() => saveStationImpl(...args))
+}
+
+export async function setStationStatus(...args: Parameters<typeof setStationStatusImpl>) {
+  return runAction(() => setStationStatusImpl(...args))
+}
+
+export async function bulkUploadStations(...args: Parameters<typeof bulkUploadStationsImpl>) {
+  return runAction(() => bulkUploadStationsImpl(...args))
 }

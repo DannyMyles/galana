@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { hasPermission } from "@/lib/rbac/roles"
@@ -21,7 +22,7 @@ const RULES: Record<keyof PortalSettings, { min: number; max: number; label: str
  * Galana Finance (discounts:manage) may change only the two discount rates; every other
  * field keeps its stored value.
  */
-export async function saveSettings(input: PortalSettings) {
+async function saveSettingsImpl(input: PortalSettings) {
   const session = await auth()
   if (!session?.user) throw new ActionError("You do not have permission to change settings.")
   const canManageAll = hasPermission(session.user.roles, "settings:manage")
@@ -44,4 +45,9 @@ export async function saveSettings(input: PortalSettings) {
 
   await savePortalSettings(session.user.email, next)
   revalidatePath("/administration/settings")
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function saveSettings(...args: Parameters<typeof saveSettingsImpl>) {
+  return runAction(() => saveSettingsImpl(...args))
 }

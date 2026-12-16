@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { hasPermission } from "@/lib/rbac/roles"
@@ -25,7 +26,7 @@ async function requireUserManager() {
 export type SaveUserResult = { emailed: boolean }
 
 /** Creates (id = null) or updates a user and their Galana roles (US-ADM-001/002). */
-export async function saveUser(id: string | null, input: UserInput): Promise<SaveUserResult> {
+async function saveUserImpl(id: string | null, input: UserInput): Promise<SaveUserResult> {
   const admin = await requireUserManager()
   const parsed = userSchema.safeParse(input)
   if (!parsed.success) throw new ActionError(parsed.error.issues[0]?.message ?? "Invalid user details.")
@@ -50,16 +51,29 @@ export async function saveUser(id: string | null, input: UserInput): Promise<Sav
   return { emailed: !id && status === "ACTIVE" }
 }
 
-export async function setUserStatus(userId: string, status: "ACTIVE" | "INACTIVE") {
+async function setUserStatusImpl(userId: string, status: "ACTIVE" | "INACTIVE") {
   const admin = await requireUserManager()
   if (userId === admin.email && status !== "ACTIVE") throw new ActionError("You cannot deactivate your own account.")
   await setPortalUserStatus(admin.email as string, userId, status)
   revalidatePath("/administration/users")
 }
 
-export async function resetUserPassword(userId: string): Promise<SaveUserResult> {
+async function resetUserPasswordImpl(userId: string): Promise<SaveUserResult> {
   const admin = await requireUserManager()
   const result = await resetPortalUserPassword(admin.email as string, userId)
   revalidatePath("/administration/users")
   return { emailed: result.emailed }
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function saveUser(...args: Parameters<typeof saveUserImpl>) {
+  return runAction(() => saveUserImpl(...args))
+}
+
+export async function setUserStatus(...args: Parameters<typeof setUserStatusImpl>) {
+  return runAction(() => setUserStatusImpl(...args))
+}
+
+export async function resetUserPassword(...args: Parameters<typeof resetUserPasswordImpl>) {
+  return runAction(() => resetUserPasswordImpl(...args))
 }

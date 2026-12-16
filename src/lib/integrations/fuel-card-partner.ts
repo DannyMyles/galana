@@ -962,6 +962,8 @@ export type WorkflowField = {
   suggestions?: string[] | null
   /** Readable labels for Select codes. */
   optionLabels?: Record<string, string> | null
+  /** Choices set in Galana Settings (`<fieldname>_options`): shown as a list, the only values accepted. */
+  choices?: string[] | null
   /** Link fields with Frappe link_filters: the records they may point to (null/absent = any record). */
   allowedValues?: string[] | null
   fields?: WorkflowField[]

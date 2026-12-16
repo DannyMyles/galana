@@ -1,5 +1,6 @@
 "use client"
 
+import { clientAction } from "@/lib/actions/client"
 import { Plus, Route, Trash } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -7,10 +8,17 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { useState } from "react"
-import { uploadWorkflowFile } from "@/app/(portal)/workflows/actions"
+import Link from "next/link"
+import { createContext, useContext, useState } from "react"
+import { uploadWorkflowFile as uploadWorkflowFileServer } from "@/app/(portal)/workflows/actions"
 import type { WorkflowField } from "@/lib/integrations/fuel-card-partner"
-import type { LinkOptions } from "@/lib/data/workflows"
+import type { CreateLinks, LinkOptions } from "@/lib/data/workflows"
+
+/** "New … request" links for Link fields whose records come from another workflow (e.g. a new dealer). */
+export const CreateLinksContext = createContext<CreateLinks>({})
+
+// Server actions return their error (production hides thrown messages); these throw it again here.
+const uploadWorkflowFile = clientAction(uploadWorkflowFileServer)
 
 export type FieldValues = Record<string, unknown>
 type Row = Record<string, unknown>
@@ -66,13 +74,40 @@ export function initialValues(fields: WorkflowField[], data: Record<string, unkn
   return out
 }
 
-/** First required field left empty, for an inline error before calling Frappe (which validates everything again). */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+// Digits with optional +, spaces, dashes, dots or brackets, 7 to 15 digits (the ERP checks the number properly for the site's country).
+const PHONE = /^\+?[\d\s().-]+$/
+
+/** Problem with one value of a field the doctype marks as Email or Phone, or null. */
+function formatProblem(f: WorkflowField, v: unknown): string | null {
+  const text = typeof v === "string" ? v.trim() : ""
+  if (!text) return null
+  if (f.options === "Email" && !EMAIL.test(text)) return `${f.label}: enter a valid email address.`
+  if ((f.options === "Phone" || f.fieldtype === "Phone") && !(PHONE.test(text) && text.replace(/\D/g, "").length >= 7 && text.replace(/\D/g, "").length <= 15)) {
+    return `${f.label}: enter a valid phone number.`
+  }
+  return null
+}
+
+/**
+ * First required field left empty, or email / phone value that is clearly wrong, for an inline error before
+ * calling Frappe (which validates everything again).
+ */
 export function missingRequired(fields: WorkflowField[], values: FieldValues): string | null {
   for (const f of fields) {
-    if (!f.required) continue
     const v = values[f.fieldname]
-    if (f.fieldtype === "Table" ? !(Array.isArray(v) && v.length) : f.fieldtype === "Check" ? !v : v === "" || v === null || v === undefined) {
+    if (f.required && (f.fieldtype === "Table" ? !(Array.isArray(v) && v.length) : f.fieldtype === "Check" ? !v : v === "" || v === null || v === undefined)) {
       return `${f.label} is required.`
+    }
+    const problem = formatProblem(f, v)
+    if (problem) return problem
+    if (f.fieldtype === "Table" && Array.isArray(v)) {
+      for (const [i, row] of (v as Row[]).entries()) {
+        for (const c of f.fields ?? []) {
+          const rowProblem = formatProblem(c, row[c.fieldname])
+          if (rowProblem) return `${f.label}, row ${i + 1}: ${rowProblem}`
+        }
+      }
     }
   }
   return null
@@ -95,6 +130,32 @@ export function toPayload(fields: WorkflowField[], values: FieldValues): FieldVa
     }
   }
   return out
+}
+
+/** Choice of linked records, with a link to start the request that creates a new one (opens in a new tab). */
+function LinkSelect({ field, id, value, onChange, options }: { field: WorkflowField; id: string; value: string; onChange: (v: unknown) => void; options: { value: string; label: string }[] }) {
+  const create = useContext(CreateLinksContext)[field.options ?? ""]
+  const empty = options.length === 0
+  return (
+    <div className="grid gap-1">
+      <Select value={value || NONE} onValueChange={(v) => onChange(!v || v === NONE ? "" : v)} disabled={empty}>
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue>{(v: string) => (empty ? `No ${field.label.toLowerCase()} records yet` : v === NONE ? "Select…" : options.find((o) => o.value === v)?.label ?? v)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {!field.required && <SelectItem value={NONE}>—</SelectItem>}
+          {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      {create && (
+        <span className="text-xs text-[#6A6C8C]">
+          Not listed?{" "}
+          <Link href={create.href} target="_blank" rel="noopener" className="font-medium text-[#1226AA] hover:underline">{create.label}</Link>
+          {" "}(it appears here once approved).
+        </span>
+      )}
+    </div>
+  )
 }
 
 function SingleInput({ field, value, onChange, links, id }: { field: WorkflowField; value: unknown; onChange: (v: unknown) => void; links: LinkOptions; id: string }) {
@@ -137,30 +198,35 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
       const allowed = field.allowedValues ? new Set(field.allowedValues) : null
       const options = all && allowed ? all.filter((o) => allowed.has(o.value)) : all
       if (!options) return <Input id={id} value={str} onChange={(e) => onChange(e.target.value)} />
-      return (
-        <Select value={str || NONE} onValueChange={(v) => onChange(!v || v === NONE ? "" : v)}>
-          <SelectTrigger id={id} className="w-full">
-            <SelectValue>{(v: string) => (v === NONE ? "Select…" : options.find((o) => o.value === v)?.label ?? v)}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {!field.required && <SelectItem value={NONE}>—</SelectItem>}
-            {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      )
+      return <LinkSelect field={field} id={id} value={str} onChange={onChange} options={options} />
     }
     case "Attach":
       return <FileInput id={id} value={str} onChange={onChange} />
     default:
+      if (field.choices?.length) {
+        const choices = field.choices
+        return (
+          <Select value={str || NONE} onValueChange={(v) => onChange(!v || v === NONE ? "" : v)}>
+            <SelectTrigger id={id} className="w-full">
+              <SelectValue>{(v: string) => (v === NONE ? "Select…" : v)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {!field.required && <SelectItem value={NONE}>—</SelectItem>}
+              {choices.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )
+      }
       return (
         <>
           <Input
             id={id}
-            type={field.options === "Email" ? "email" : "text"}
+            type={field.options === "Email" ? "email" : field.options === "Phone" ? "tel" : "text"}
+            inputMode={field.options === "Phone" ? "tel" : field.options === "Email" ? "email" : undefined}
             value={str}
             onChange={(e) => onChange(e.target.value)}
             list={field.suggestions?.length ? `${id}-suggestions` : undefined}
-            autoComplete={field.suggestions?.length ? "off" : undefined}
+            autoComplete={field.suggestions?.length ? "off" : field.options === "Phone" ? "tel" : field.options === "Email" ? "email" : undefined}
           />
           {field.suggestions?.length ? (
             <datalist id={`${id}-suggestions`}>
@@ -218,6 +284,12 @@ function RowGenerator({
   cols, unitCol, subCol, count, links, onGenerate,
 }: { cols: WorkflowField[]; unitCol: WorkflowField; subCol?: WorkflowField; count?: number; links: LinkOptions; onGenerate: (rows: Row[], units: number) => void }) {
   const [units, setUnits] = useState(String(count ?? ""))
+  // Follow "Number of pumps" from the station details whenever it changes (React's adjust-state-on-prop-change pattern).
+  const [followedCount, setFollowedCount] = useState(count)
+  if (count !== followedCount) {
+    setFollowedCount(count)
+    setUnits(String(count ?? ""))
+  }
   const [subs, setSubs] = useState("1")
   const [perSub, setPerSub] = useState<Row[]>([{}])
   const others = cols.filter((c) => c !== unitCol && c !== subCol)

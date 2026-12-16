@@ -1,5 +1,6 @@
 "use server"
 
+import { runAction } from "@/lib/actions/result"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { writeAuditLog } from "@/lib/audit/log"
@@ -9,7 +10,7 @@ import { createDealer as createDealerRecord, getDealer, updateDealer as updateDe
 
 class ActionError extends Error {}
 
-export async function createDealer(input: CreateDealerInput) {
+async function createDealerImpl(input: CreateDealerInput) {
   const session = await auth()
   if (!session?.user || !hasPermission(session.user.roles, "dealers:manage")) {
     throw new ActionError("You do not have permission to manage dealers.")
@@ -39,7 +40,7 @@ export async function createDealer(input: CreateDealerInput) {
   return dealer
 }
 
-export async function updateDealer(id: string, input: CreateDealerInput) {
+async function updateDealerImpl(id: string, input: CreateDealerInput) {
   const session = await auth()
   if (!session?.user || !hasPermission(session.user.roles, "dealers:manage")) {
     throw new ActionError("You do not have permission to manage dealers.")
@@ -67,4 +68,13 @@ export async function updateDealer(id: string, input: CreateDealerInput) {
   })
   revalidatePath("/stations/dealers")
   revalidatePath("/stations")
+}
+
+// Exported actions return their error instead of throwing it (see src/lib/actions/result.ts).
+export async function createDealer(...args: Parameters<typeof createDealerImpl>) {
+  return runAction(() => createDealerImpl(...args))
+}
+
+export async function updateDealer(...args: Parameters<typeof updateDealerImpl>) {
+  return runAction(() => updateDealerImpl(...args))
 }
