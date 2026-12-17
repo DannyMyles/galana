@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 import { toPlain } from "@/lib/serialize"
+import { isMissing, missingOrThrow } from "@/lib/data/record"
 import { getPortalUser, getDealer, getPosDeviceRecord, getStation, getTicketStatus, listDealers, listFuelProducts, listPosDevices, listStations } from "@/lib/integrations/fuel-card-partner"
 
 /** Shape of transaction rows on these pages. Empty until transactions move to Frappe. */
@@ -9,7 +10,7 @@ const noTransactions: PendingTransaction[] = []
 /** Station, its dealer, products and POS devices from Frappe. Transactions and users are pending the transaction migration. */
 export async function getStationDetail(id: string) {
   const [station, dealers, products, devices] = await Promise.all([
-    getStation(id).catch(() => null),
+    getStation(id).catch(missingOrThrow),
     listDealers(),
     listFuelProducts(),
     listPosDevices(),
@@ -31,7 +32,7 @@ export async function getStationDetail(id: string) {
 
 export async function getDealerDetail(id: string) {
   const [dealer, stations, devices] = await Promise.all([
-    getDealer(id).catch(() => null),
+    getDealer(id).catch(missingOrThrow),
     listStations({ pageSize: 1000 }),
     listPosDevices(),
   ])
@@ -47,11 +48,14 @@ export async function getDealerDetail(id: string) {
 }
 
 export const getUserDetail = (id: string) =>
-  getPortalUser(id).then((u) => toPlain(u)).catch(() => notFound())
+  getPortalUser(id).then((u) => toPlain(u)).catch((e) => {
+    if (isMissing(e)) notFound()
+    throw e
+  })
 
 /** One fuel ticket from the fuel card service (Frappe). Validation attempts are not recorded there yet. */
 export async function getTicketDetail(id: string) {
-  const info = await getTicketStatus(id).catch(() => null)
+  const info = await getTicketStatus(id).catch(missingOrThrow)
   if (!info) notFound()
   const galanaStatus: Record<string, string> = { Reserved: "ISSUED", Dispensing: "PARTIALLY_REDEEMED", Consumed: "REDEEMED", Expired: "EXPIRED", Refunded: "CANCELLED" }
   return toPlain({
@@ -75,7 +79,7 @@ export async function getTicketDetail(id: string) {
 }
 
 export async function getPosDeviceDetail(id: string) {
-  const device = await getPosDeviceRecord(id).catch(() => null)
+  const device = await getPosDeviceRecord(id).catch(missingOrThrow)
   if (!device) notFound()
   return toPlain({
     id: device.id,

@@ -10,6 +10,8 @@ import { listStations } from "@/lib/integrations/fuel-card-partner"
 import { requirePermission } from "@/lib/rbac/guard"
 import { ROLE_LABELS, type Role } from "@/lib/rbac/roles"
 import { routeParam } from "@/lib/route-param"
+import { loadRecord } from "@/lib/data/record"
+import { RecordUnavailable } from "@/components/shared/record-unavailable"
 
 async function getStationOptions() {
   const result = await listStations({ pageSize: 1000 })
@@ -19,7 +21,9 @@ async function getStationOptions() {
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission("users:manage")
   const id = routeParam((await params).id)
-  const [u, stations] = await Promise.all([getUserDetail(id), getStationOptions()])
+  const loaded = await loadRecord(() => Promise.all([getUserDetail(id), getStationOptions()]))
+  if (loaded.error !== undefined) return <RecordUnavailable title="User" message={loaded.error} />
+  const [u, stations] = loaded.data
   return (
     <DetailPage
       backHref="/administration/users"

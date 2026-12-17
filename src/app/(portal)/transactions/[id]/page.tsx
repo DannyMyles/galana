@@ -7,11 +7,15 @@ import { getTransactionDetail } from "@/lib/data/transactions"
 import { requirePermission } from "@/lib/rbac/guard"
 import { Ticket } from "@/components/icons"
 import { routeParam } from "@/lib/route-param"
+import { loadRecord } from "@/lib/data/record"
+import { RecordUnavailable } from "@/components/shared/record-unavailable"
 
 export default async function TransactionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["transactions:view-all", "transactions:view-station"])
   const id = routeParam((await params).id)
-  const t = await getTransactionDetail(id)
+  const loaded = await loadRecord(() => getTransactionDetail(id))
+  if (loaded.error !== undefined) return <RecordUnavailable title="Transaction" message={loaded.error} />
+  const t = loaded.data
   return (
     <DetailPage
       backHref="/transactions"
