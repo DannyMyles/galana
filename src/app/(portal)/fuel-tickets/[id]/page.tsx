@@ -8,11 +8,15 @@ import { DateTimeDisplay } from "@/components/shared/date-time-display"
 import { getTicketDetail } from "@/lib/data/details"
 import { requirePermission } from "@/lib/rbac/guard"
 import { routeParam } from "@/lib/route-param"
+import { loadRecord } from "@/lib/data/record"
+import { RecordUnavailable } from "@/components/shared/record-unavailable"
 
 export default async function TicketDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission("tickets:monitor")
   const id = routeParam((await params).id)
-  const t = await getTicketDetail(id)
+  const loaded = await loadRecord(() => getTicketDetail(id))
+  if (loaded.error !== undefined) return <RecordUnavailable title="Fuel ticket" message={loaded.error} />
+  const t = loaded.data
   return (
     <DetailPage
       backHref="/fuel-tickets"

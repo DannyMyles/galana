@@ -10,11 +10,15 @@ import { getDealerDetail } from "@/lib/data/details"
 import { requirePermission } from "@/lib/rbac/guard"
 import { hasPermission } from "@/lib/rbac/roles"
 import { routeParam } from "@/lib/route-param"
+import { loadRecord } from "@/lib/data/record"
+import { RecordUnavailable } from "@/components/shared/record-unavailable"
 
 export default async function DealerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission(["stations:monitor", "dealers:manage"])
   const id = routeParam((await params).id)
-  const d = await getDealerDetail(id)
+  const loaded = await loadRecord(() => getDealerDetail(id))
+  if (loaded.error !== undefined) return <RecordUnavailable title="Dealer" message={loaded.error} />
+  const d = loaded.data
   return (
     <DetailPage
       backHref="/stations/dealers"

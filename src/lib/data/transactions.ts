@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { getTransaction, listTransactions, type PortalTransaction } from "@/lib/integrations/fuel-card-partner"
 import { toPlain } from "@/lib/serialize"
+import { missingOrThrow } from "@/lib/data/record"
 
 export const TRANSACTIONS_PAGE_SIZE = 10
 
@@ -20,7 +21,7 @@ export async function getTransactions(filters: TransactionFilters) {
 }
 
 export async function getTransactionDetail(id: string) {
-  const t = await getTransaction(id).catch(() => null)
+  const t = await getTransaction(id).catch(missingOrThrow)
   if (!t) notFound()
   return toPlain(t)
 }

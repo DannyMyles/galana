@@ -10,6 +10,15 @@ export async function checkJaguarTicket(input: {
   ticketReference?: string
   authorizationCode?: string
 }): Promise<PartnerResult<TicketValidation>> {
+  try {
+    return await check(input)
+  } catch (error) {
+    // Returned, never thrown: production would replace a thrown message with React error #441.
+    return { state: "error", message: error instanceof Error && error.message ? error.message : "The ticket could not be checked." }
+  }
+}
+
+async function check(input: { ticketReference?: string; authorizationCode?: string }): Promise<PartnerResult<TicketValidation>> {
   const session = await auth()
   if (!session?.user || !hasPermission(session.user.roles, "pos:validate-ticket")) {
     return { state: "error", message: "You are not allowed to validate tickets." }
