@@ -7,10 +7,11 @@ import { MoneyDisplay, LitresDisplay } from "@/components/shared/money-display"
 import { DateTimeDisplay } from "@/components/shared/date-time-display"
 import { getTicketDetail } from "@/lib/data/details"
 import { requirePermission } from "@/lib/rbac/guard"
+import { routeParam } from "@/lib/route-param"
 
 export default async function TicketDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission("tickets:monitor")
-  const { id } = await params
+  const id = routeParam((await params).id)
   const t = await getTicketDetail(id)
   return (
     <DetailPage

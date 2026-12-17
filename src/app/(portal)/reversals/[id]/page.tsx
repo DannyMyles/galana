@@ -9,6 +9,7 @@ import { requirePermission } from "@/lib/rbac/guard"
 import { listReversals, type ReversalRow } from "@/lib/integrations/fuel-card-partner"
 import { toPlain } from "@/lib/serialize"
 import { Ticket } from "@/components/icons"
+import { routeParam } from "@/lib/route-param"
 
 export const dynamic = "force-dynamic"
 const STATUS: Record<ReversalRow["status"], PortalStatus> = { "Pending Approval": "PENDING_APPROVAL", Approved: "APPROVED", Rejected: "REJECTED" }
@@ -16,7 +17,7 @@ const STATUS: Record<ReversalRow["status"], PortalStatus> = { "Pending Approval"
 export default async function ReversalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["reversals:view"])
   const session = await auth()
-  const { id } = await params
+  const id = routeParam((await params).id)
   const r = toPlain((await listReversals(session!.user!.email as string)).find((x) => x.id === id))
   if (!r) notFound()
   return (

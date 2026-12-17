@@ -9,6 +9,7 @@ import { getUserDetail } from "@/lib/data/details"
 import { listStations } from "@/lib/integrations/fuel-card-partner"
 import { requirePermission } from "@/lib/rbac/guard"
 import { ROLE_LABELS, type Role } from "@/lib/rbac/roles"
+import { routeParam } from "@/lib/route-param"
 
 async function getStationOptions() {
   const result = await listStations({ pageSize: 1000 })
@@ -17,7 +18,7 @@ async function getStationOptions() {
 
 export default async function UserDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission("users:manage")
-  const { id } = await params
+  const id = routeParam((await params).id)
   const [u, stations] = await Promise.all([getUserDetail(id), getStationOptions()])
   return (
     <DetailPage

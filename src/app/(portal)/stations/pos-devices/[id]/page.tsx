@@ -10,10 +10,11 @@ import { getPosDeviceDetail } from "@/lib/data/details"
 import { requirePermission } from "@/lib/rbac/guard"
 import { getPartnerDeviceCheck } from "@/lib/data/jaguar-fuel-card"
 import { PartnerNotice } from "@/components/shared/partner-notice"
+import { routeParam } from "@/lib/route-param"
 
 export default async function PosDeviceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["stations:monitor", "pos-devices:manage"])
-  const { id } = await params
+  const id = routeParam((await params).id)
   const d = await getPosDeviceDetail(id)
   const partnerCheck = d.softwareVersion ? await getPartnerDeviceCheck(d.deviceId, d.softwareVersion) : null
   return (

@@ -8,12 +8,13 @@ import { requirePermission } from "@/lib/rbac/guard"
 import { getSettlement } from "@/lib/integrations/fuel-card-partner"
 import { toPlain } from "@/lib/serialize"
 import { Landmark } from "@/components/icons"
+import { routeParam } from "@/lib/route-param"
 
 export const dynamic = "force-dynamic"
 
 export default async function SettlementDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["settlements:view", "settlements:manage"])
-  const { id } = await params
+  const id = routeParam((await params).id)
   const s = toPlain(await getSettlement(id).catch(() => null))
   if (!s) notFound()
   return (

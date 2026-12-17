@@ -11,12 +11,13 @@ import { requirePermission } from "@/lib/rbac/guard"
 import { Users } from "@/components/icons"
 import { EntityAudit } from "@/components/shared/entity-audit"
 import { getFuelCardSummaryForCustomer } from "@/lib/data/jaguar-fuel-card"
+import { routeParam } from "@/lib/route-param"
 
 export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["reports:jaguar", "reports:finance"])
   const session = await auth()
   const { id } = await params
-  const name = decodeURIComponent(id)
+  const name = routeParam(id)
   let c
   try {
     c = await customerFor(session!.user!.email as string, name)
