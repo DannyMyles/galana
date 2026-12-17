@@ -14,10 +14,11 @@ import { getStationDetail } from "@/lib/data/details"
 import { getDealersForSelect, getFuelProductsForSelect } from "@/lib/data/stations"
 import { requirePermission } from "@/lib/rbac/guard"
 import { hasPermission } from "@/lib/rbac/roles"
+import { routeParam } from "@/lib/route-param"
 
 export default async function StationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission(["stations:monitor", "stations:manage"])
-  const { id } = await params
+  const id = routeParam((await params).id)
   const [s, dealers, products] = await Promise.all([getStationDetail(id), getDealersForSelect(), getFuelProductsForSelect()])
   const canManage = hasPermission(user.roles, "stations:manage")
   // Deactivation is Frappe's Station Deactivation workflow: its start roles decide who gets the button and its

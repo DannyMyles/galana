@@ -6,6 +6,7 @@ import { DateTimeDisplay } from "@/components/shared/date-time-display"
 import { PrintButton } from "@/components/fuelings/print-button"
 import { requirePermission } from "@/lib/rbac/guard"
 import { getFuelingReceipt, type FuelingRow } from "@/lib/integrations/fuel-card-partner"
+import { routeParam } from "@/lib/route-param"
 
 export const dynamic = "force-dynamic"
 
@@ -21,7 +22,7 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
 export default async function FuelingReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission("fuelings:view")
   const { id } = await params
-  const fuelingId = decodeURIComponent(id)
+  const fuelingId = routeParam(id)
   let f: FuelingRow
   try {
     f = await getFuelingReceipt(user.email as string, fuelingId)

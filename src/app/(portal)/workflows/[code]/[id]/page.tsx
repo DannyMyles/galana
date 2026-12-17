@@ -9,6 +9,7 @@ import { WorkflowTimeline } from "@/components/workflows/workflow-timeline"
 import { DueChip, WaitingOnChip, WorkflowStateBadge } from "@/components/workflows/workflow-state-badge"
 import { requirePermission } from "@/lib/rbac/guard"
 import { areaForWorkflow, getWorkflowLinkOptions } from "@/lib/data/workflows"
+import { routeParam } from "@/lib/route-param"
 import {
   getWorkflowCatalog,
   getWorkflowRequest,
@@ -138,7 +139,7 @@ export default async function WorkflowRequestPage({ params, searchParams }: { pa
   const definition = catalog.find((w) => w.code === code)
   if (!definition) notFound()
   const c = definition.code
-  const requestId = decodeURIComponent(id)
+  const requestId = routeParam(id)
 
   if (n) await markWorkflowNotificationsRead(actor, n).catch(() => null)
   let request: WorkflowRequestDetail

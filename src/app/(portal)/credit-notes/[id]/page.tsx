@@ -7,6 +7,7 @@ import { requirePermission } from "@/lib/rbac/guard"
 import { getCreditNote } from "@/lib/integrations/fuel-card-partner"
 import { toPlain } from "@/lib/serialize"
 import { ReceiptText } from "@/components/icons"
+import { routeParam } from "@/lib/route-param"
 
 export const dynamic = "force-dynamic"
 
@@ -17,7 +18,7 @@ export default async function CreditNoteDetailPage({ params }: { params: Promise
   const { id: rawId } = await params
   // Credit note ids contain `:`; some Next.js routing paths deliver the dynamic
   // segment still percent-encoded. Decoding an already-decoded id is a no-op.
-  const id = decodeURIComponent(rawId)
+  const id = routeParam(rawId)
   const cn = toPlain(await getCreditNote(id).catch(() => null))
   if (!cn) notFound()
   return (

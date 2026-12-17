@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button"
 import { getDealerDetail } from "@/lib/data/details"
 import { requirePermission } from "@/lib/rbac/guard"
 import { hasPermission } from "@/lib/rbac/roles"
+import { routeParam } from "@/lib/route-param"
 
 export default async function DealerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requirePermission(["stations:monitor", "dealers:manage"])
-  const { id } = await params
+  const id = routeParam((await params).id)
   const d = await getDealerDetail(id)
   return (
     <DetailPage

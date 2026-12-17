@@ -8,6 +8,7 @@ import { requirePermission } from "@/lib/rbac/guard"
 import { listAdjustments, type AdjustmentRow } from "@/lib/integrations/fuel-card-partner"
 import { toPlain } from "@/lib/serialize"
 import { Ticket } from "@/components/icons"
+import { routeParam } from "@/lib/route-param"
 
 export const dynamic = "force-dynamic"
 const STATUS: Record<AdjustmentRow["status"], PortalStatus> = { "Pending Approval": "PENDING_APPROVAL", Approved: "APPROVED", Rejected: "REJECTED" }
@@ -15,7 +16,7 @@ const STATUS: Record<AdjustmentRow["status"], PortalStatus> = { "Pending Approva
 export default async function AdjustmentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["adjustments:view"])
   const session = await auth()
-  const { id } = await params
+  const id = routeParam((await params).id)
   const r = toPlain((await listAdjustments(session!.user!.email as string)).find((x) => x.id === id))
   if (!r) notFound()
   return (

@@ -6,10 +6,11 @@ import { EntityAudit } from "@/components/shared/entity-audit"
 import { getTransactionDetail } from "@/lib/data/transactions"
 import { requirePermission } from "@/lib/rbac/guard"
 import { Ticket } from "@/components/icons"
+import { routeParam } from "@/lib/route-param"
 
 export default async function TransactionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission(["transactions:view-all", "transactions:view-station"])
-  const { id } = await params
+  const id = routeParam((await params).id)
   const t = await getTransactionDetail(id)
   return (
     <DetailPage

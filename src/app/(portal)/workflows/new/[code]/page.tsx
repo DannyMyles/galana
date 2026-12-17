@@ -4,12 +4,13 @@ import { StartWorkflowForm } from "@/components/workflows/start-workflow-form"
 import { requirePermission } from "@/lib/rbac/guard"
 import { getCreateLinks, getWorkflowLinkOptions } from "@/lib/data/workflows"
 import { getWorkflowCatalog } from "@/lib/integrations/fuel-card-partner"
+import { routeParam } from "@/lib/route-param"
 
 export const dynamic = "force-dynamic"
 
 export default async function StartWorkflowPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const user = await requirePermission("workflows:view")
-  const { code } = await params
+  const code = routeParam((await params).code)
   const [catalog, links] = await Promise.all([getWorkflowCatalog(user.email as string), getWorkflowLinkOptions()])
   const definition = catalog.find((w) => w.code === code)
   if (!definition) notFound()
