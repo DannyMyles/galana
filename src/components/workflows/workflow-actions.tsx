@@ -75,7 +75,7 @@ function ActionDialog({ code, id, action, data, links, onClose }: { code: Workfl
           <DialogTitle>{action.action}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4">
-          {action.inputs.length > 0 && <WorkflowFields fields={action.inputs} values={values} onChange={setValues} links={links} />}
+          {action.inputs.length > 0 && <WorkflowFields fields={action.inputs} values={values} onChange={(v) => { setValues(v); setError(null) }} links={links} />}
           <div className="grid gap-1.5">
             <Label htmlFor="wf-comment">{action.commentRequired ? "Reason" : "Comment (optional)"}{action.commentRequired && <span className="text-[#D01A2F]"> *</span>}</Label>
             <Textarea id="wf-comment" value={comment} onChange={(e) => setComment(e.target.value)} placeholder={action.commentRequired ? "Explain what needs to change" : "Add a note for the timeline"} />

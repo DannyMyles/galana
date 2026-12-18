@@ -964,6 +964,8 @@ export type WorkflowField = {
   optionLabels?: Record<string, string> | null
   /** A phone number field (the doctype's `phone_fields`): checked before sending, stored as +2547... by the ERP. */
   phone?: boolean
+  /** Hint for the empty input: the field's Placeholder (Customize Form), else the expected phone / email format. */
+  placeholder?: string | null
   /** Choices set in Galana Settings (`<fieldname>_options`): shown as a list, the only values accepted. */
   choices?: string[] | null
   /** Link fields with Frappe link_filters: the records they may point to (null/absent = any record). */

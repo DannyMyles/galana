@@ -84,7 +84,7 @@ function formatProblem(f: WorkflowField, v: unknown): string | null {
   if (!text) return null
   if (f.options === "Email" && !EMAIL.test(text)) return `${f.label}: enter a valid email address.`
   if ((f.phone || f.options === "Phone" || f.fieldtype === "Phone") && !(PHONE.test(text) && text.replace(/\D/g, "").length >= 7 && text.replace(/\D/g, "").length <= 15)) {
-    return `${f.label}: enter a valid phone number.`
+    return `${f.label}: enter a valid phone number${f.placeholder ? ` (${f.placeholder})` : ""}.`
   }
   return null
 }
@@ -197,7 +197,7 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
       const all = links[field.options ?? ""]
       const allowed = field.allowedValues ? new Set(field.allowedValues) : null
       const options = all && allowed ? all.filter((o) => allowed.has(o.value)) : all
-      if (!options) return <Input id={id} value={str} onChange={(e) => onChange(e.target.value)} />
+      if (!options) return <Input id={id} value={str} onChange={(e) => onChange(e.target.value)} placeholder={field.placeholder ?? undefined} />
       return <LinkSelect field={field} id={id} value={str} onChange={onChange} options={options} />
     }
     case "Attach":
@@ -225,6 +225,7 @@ function SingleInput({ field, value, onChange, links, id }: { field: WorkflowFie
             inputMode={(field.phone || field.options === "Phone") ? "tel" : field.options === "Email" ? "email" : undefined}
             value={str}
             onChange={(e) => onChange(e.target.value)}
+            placeholder={field.placeholder ?? undefined}
             list={field.suggestions?.length ? `${id}-suggestions` : undefined}
             autoComplete={field.suggestions?.length ? "off" : (field.phone || field.options === "Phone") ? "tel" : field.options === "Email" ? "email" : undefined}
           />
