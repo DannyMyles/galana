@@ -1,7 +1,11 @@
-import { formatDistanceToNowStrict, isPast, parseISO } from "date-fns"
+"use client"
+
+import { formatDistanceToNowStrict, isPast } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Clock } from "@/components/icons"
 import { cn } from "@/lib/utils"
+import { useTimeZone } from "@/components/shared/time-zone"
+import { erpInstant } from "@/lib/erp-time"
 import type { WorkflowStateInfo } from "@/lib/integrations/fuel-card-partner"
 
 type Side = WorkflowStateInfo["waitingOn"]
@@ -55,14 +59,18 @@ export function WaitingOnChip({ waitingOn, lane }: { waitingOn: Side; lane: stri
 
 /** "Auto-approves in 23 hours" / "Deactivate Station overdue": the state's automatic step (Workflow record timer). */
 export function DueChip({ dueAt, dueAction, className }: { dueAt: string | null; dueAction: string | null; className?: string }) {
+  const timeZone = useTimeZone()
   if (!dueAt || !dueAction) return null
-  const when = parseISO(dueAt.replace(" ", "T"))
+  // dueAt is the ERP's wall-clock time (no zone): read it in the ERP's zone, not the server's (UTC).
+  const when = erpInstant(dueAt, timeZone)
   if (Number.isNaN(when.getTime())) return null
   const overdue = isPast(when)
   const verb = dueAction.toLowerCase() === "approve" ? "Auto-approves" : `${dueAction} (automatic)`
   return (
     <span
-      title={when.toLocaleString()}
+      title={when.toLocaleString("en-GB", timeZone ? { timeZone } : undefined)}
+      // "in 20 hours" is worked out from the current time, which moves on between the server and the browser.
+      suppressHydrationWarning
       className={cn(
         "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap",
         overdue ? "bg-[#EB2239]/10 text-[#D01A2F]" : "bg-[#F6F7FB] text-[#3B3E63]",

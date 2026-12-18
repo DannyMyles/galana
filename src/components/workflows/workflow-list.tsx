@@ -3,7 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
-import { formatDistanceToNowStrict, parseISO } from "date-fns"
+import { formatDistanceToNowStrict } from "date-fns"
+import { useTimeZone } from "@/components/shared/time-zone"
+import { erpInstant } from "@/lib/erp-time"
 import { Eye } from "@/components/icons"
 import { DataTable, actionsColumn } from "@/components/shared/data-table"
 import { RowActions } from "@/components/shared/row-actions"
@@ -13,9 +15,16 @@ import type { WorkflowRequestRow } from "@/lib/integrations/fuel-card-partner"
 const PAGE_SIZE = 20
 
 function Ago({ value }: { value: string }) {
-  const date = parseISO(value.replace(" ", "T"))
+  const timeZone = useTimeZone()
+  // The ERP's wall-clock time (no zone): read it in the ERP's zone, not the server's (UTC).
+  const date = erpInstant(value, timeZone)
   if (Number.isNaN(date.getTime())) return <span>{value}</span>
-  return <span title={date.toLocaleString()}>{formatDistanceToNowStrict(date, { addSuffix: true })}</span>
+  // "3 hours ago" is worked out from the current time, which moves on between the server and the browser.
+  return (
+    <span title={date.toLocaleString("en-GB", timeZone ? { timeZone } : undefined)} suppressHydrationWarning>
+      {formatDistanceToNowStrict(date, { addSuffix: true })}
+    </span>
+  )
 }
 
 export function WorkflowList({ rows, emptyTitle, emptyDescription }: { rows: WorkflowRequestRow[]; emptyTitle: string; emptyDescription: string }) {

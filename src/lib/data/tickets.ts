@@ -1,4 +1,5 @@
-import { listTickets, type GalanaTicketStatus, type TicketListRow as PartnerTicket } from "@/lib/integrations/fuel-card-partner"
+import { getErpTimeZone, listTickets, type GalanaTicketStatus, type TicketListRow as PartnerTicket } from "@/lib/integrations/fuel-card-partner"
+import { erpInstant } from "@/lib/erp-time"
 import { toPlain } from "@/lib/serialize"
 
 const PAGE_SIZE = 8
@@ -24,7 +25,8 @@ export type TicketListRow = {
   transactionNumber: string | null
 }
 
-export function toTicketRow(t: PartnerTicket): TicketListRow {
+/** `timeZone`: the ERP's, which its zone-less times (expires_on) are written in. */
+export function toTicketRow(t: PartnerTicket, timeZone: string | null): TicketListRow {
   return {
     id: t.ticket_reference,
     ticketNo: t.ticket_reference,
@@ -33,15 +35,15 @@ export function toTicketRow(t: PartnerTicket): TicketListRow {
     authorisedAmount: t.authorised_amount,
     consumedAmount: t.consumed_amount,
     status: GALANA_STATUS[t.status] ?? "ISSUED",
-    expiresAt: t.expires_on ? new Date(t.expires_on) : null,
+    expiresAt: t.expires_on ? erpInstant(t.expires_on, timeZone) : null,
     transactionNumber: t.transaction_number,
   }
 }
 
 /** Fuel tickets for the monitoring page, read from the fuel card service (Frappe). */
 export async function getTickets({ search, status, page = 0 }: { search?: string; status?: GalanaTicketStatus; page?: number }) {
-  const result = await listTickets({ search: search || undefined, status, page, pageSize: PAGE_SIZE })
-  return { rows: toPlain(result.tickets.map(toTicketRow)), totalRows: result.total, pageSize: PAGE_SIZE }
+  const [result, timeZone] = await Promise.all([listTickets({ search: search || undefined, status, page, pageSize: PAGE_SIZE }), getErpTimeZone()])
+  return { rows: toPlain(result.tickets.map((t) => toTicketRow(t, timeZone))), totalRows: result.total, pageSize: PAGE_SIZE }
 }
 
 export type { GalanaTicketStatus }

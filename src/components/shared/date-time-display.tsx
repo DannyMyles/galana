@@ -2,6 +2,7 @@
 
 import { format } from "date-fns"
 import { useTimeZone } from "@/components/shared/time-zone"
+import { erpInstant, naiveParts } from "@/lib/erp-time"
 
 /** The wall-clock time of `date` in `timeZone`, as a Date whose local fields hold it (for date-fns to format). */
 function inZone(date: Date, timeZone: string | null): Date {
@@ -26,6 +27,13 @@ export function DateTimeDisplay({
   formatStr?: string
 }) {
   const timeZone = useTimeZone()
+  // A zone-less ERP value is already the ERP's wall-clock time: show its fields as written, so the server (UTC)
+  // and the browser render the same text.
+  const parts = typeof value === "string" ? naiveParts(value) : null
+  if (parts) {
+    const [y, mo, d, h, mi, s] = parts
+    return <time dateTime={erpInstant(value as string, timeZone).toISOString()}>{format(new Date(y, mo - 1, d, h, mi, s), formatStr)}</time>
+  }
   const date = typeof value === "string" ? new Date(value) : value
   if (Number.isNaN(date.getTime())) return <span>{String(value)}</span>
   return <time dateTime={date.toISOString()}>{format(inZone(date, timeZone), formatStr)}</time>

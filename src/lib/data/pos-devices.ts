@@ -1,8 +1,9 @@
-import { listPosDevices, listStations } from "@/lib/integrations/fuel-card-partner"
+import { getErpTimeZone, listPosDevices, listStations } from "@/lib/integrations/fuel-card-partner"
+import { erpInstant } from "@/lib/erp-time"
 import { toPlain } from "@/lib/serialize"
 
 export async function getPosDevices() {
-  const devices = await listPosDevices()
+  const [devices, timeZone] = await Promise.all([listPosDevices(), getErpTimeZone()])
   return toPlain(
     devices.map((d) => ({
       id: d.id,
@@ -11,7 +12,7 @@ export async function getPosDevices() {
       model: d.model,
       softwareVersion: d.softwareVersion,
       status: d.status,
-      lastSeenAt: d.lastSeenAt ? new Date(d.lastSeenAt) : null,
+      lastSeenAt: d.lastSeenAt ? erpInstant(d.lastSeenAt, timeZone) : null,
       station: d.station,
     })),
   )
