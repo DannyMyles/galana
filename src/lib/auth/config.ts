@@ -23,6 +23,8 @@ export const authConfig = {
         request.nextUrl.pathname.startsWith("/attend/") ||
         request.nextUrl.pathname.startsWith("/forgot-password") ||
         request.nextUrl.pathname.startsWith("/reset-password") ||
+        // The ERP's EPRA price sync fetches EPRA's public page through this relay.
+        request.nextUrl.pathname === "/api/epra-pump-prices" ||
         request.nextUrl.pathname === "/"
 
       if (isOnPublic) return true
