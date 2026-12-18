@@ -62,7 +62,7 @@ export default async function PortalLayout({ children }: { children: React.React
       navBadges={navBadges}
       taskCount={taskCount}
     >
-      {fuelCard && <FuelCardOfflineBanner status={fuelCard} />}
+      {fuelCard && <FuelCardOfflineBanner status={fuelCard} timeZone={timeZone} />}
       {children}
     </PortalShell>
     </TimeZoneProvider>

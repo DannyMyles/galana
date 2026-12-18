@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation"
 import { toPlain } from "@/lib/serialize"
 import { isMissing, missingOrThrow } from "@/lib/data/record"
-import { getPortalUser, getDealer, getPosDeviceRecord, getStation, getTicketStatus, listDealers, listFuelProducts, listPosDevices, listStations } from "@/lib/integrations/fuel-card-partner"
+import { erpInstant } from "@/lib/erp-time"
+import { getErpTimeZone, getPortalUser, getDealer, getPosDeviceRecord, getStation, getTicketStatus, listDealers, listFuelProducts, listPosDevices, listStations } from "@/lib/integrations/fuel-card-partner"
 
 /** Shape of transaction rows on these pages. Empty until transactions move to Frappe. */
 type PendingTransaction = { id: string; reference: string; status: string; totalAmount: number | null; createdAt: Date; ticket: { customer: { name: string } } }
@@ -70,7 +71,7 @@ export async function getTicketDetail(id: string) {
     consumedAmount: info.consumed_amount,
     dispensedLitres: info.dispensed_litres,
     unitPrice: info.unit_price,
-    expiresAt: info.expires_on ? new Date(info.expires_on) : null,
+    expiresAt: info.expires_on ? erpInstant(info.expires_on, await getErpTimeZone()) : null,
     station: info.station,
     transactions: info.transaction_number
       ? [{ id: info.transaction_number, reference: info.transaction_number, station: info.station, amount: info.consumed_amount, status: info.failure_reason ? "FAILED" : "COMPLETED", completedOn: info.completed_on }]
@@ -88,7 +89,7 @@ export async function getPosDeviceDetail(id: string) {
     model: device.model,
     softwareVersion: device.softwareVersion,
     status: device.status,
-    lastSeenAt: device.lastSeenAt ? new Date(device.lastSeenAt) : null,
+    lastSeenAt: device.lastSeenAt ? erpInstant(device.lastSeenAt, await getErpTimeZone()) : null,
     station: device.station ? { id: device.station.id, name: device.station.name, code: device.station.code } : null,
     transactions: noTransactions,
   })

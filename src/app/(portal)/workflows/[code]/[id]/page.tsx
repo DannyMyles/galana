@@ -86,6 +86,7 @@ function Details({ request, catalog }: { request: WorkflowRequestDetail; catalog
           if (c.fieldtype === "Currency") return <MoneyDisplay amount={Number(v)} />
           if (c.fieldtype === "Check") return v ? "Yes" : "No"
           if (c.fieldtype === "Date") return <DateDisplay value={String(v)} />
+          if (c.fieldtype === "Datetime") return <DateTimeDisplay value={String(v)} />
           return String(v)
         }
         return (
