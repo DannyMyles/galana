@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Route } from "@/components/icons"
 import { DetailPage, DetailSection } from "@/components/shared/detail"
+import { RecordUnavailable } from "@/components/shared/record-unavailable"
 import { DateDisplay, DateTimeDisplay } from "@/components/shared/date-time-display"
 import { MoneyDisplay } from "@/components/shared/money-display"
 import { WorkflowActions } from "@/components/workflows/workflow-actions"
@@ -148,7 +149,9 @@ export default async function WorkflowRequestPage({ params, searchParams }: { pa
     request = await getWorkflowRequest(actor, c, requestId)
   } catch (error) {
     const status = (error as { status?: number }).status
-    if (status === 404 || status === 403) notFound()
+    if (status === 404) notFound()
+    // Not allowed to see it (e.g. a station manager of another station): say why, not "page doesn't exist".
+    if (status === 403) return <RecordUnavailable title={`${definition.label} ${requestId}`} message={error instanceof Error && error.message ? error.message : "You don't have access to this request."} />
     throw error
   }
   const links = request.actions.length ? await getWorkflowLinkOptions() : {}
